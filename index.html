@@ -347,18 +347,24 @@ function frameOf(e) {
   return { k, A, n, f: n % A.frames };
 }
 function drawEnt(e) {
-  const { k, f } = frameOf(e), sx = Math.round(W / 2 + e.x * PPM), sy = Math.round(Y0 + e.z * PPM * DEPTH);
-  cx.drawImage(sheets[k], f * FR, e.dir * FR, FR, FR, sx - FR / 2, sy - FOOT, FR, FR);
-}
-function shadow(e) {
-  const sx = Math.round(W / 2 + e.x * PPM), sy = Math.round(Y0 + e.z * PPM * DEPTH);
-  cx.fillStyle = 'rgba(8,6,14,0.42)'; cx.beginPath(); cx.ellipse(sx, sy - 1, 15, 15 * DEPTH, 0, 0, Math.PI * 2); cx.fill();
+  const { k, A, f } = frameOf(e);
+  const x = Math.round(W / 2 + e.x * PPM) - FR / 2, y = Math.round(Y0 + e.z * PPM * DEPTH) - (A.groundRow ?? FOOT);
+  const contact = A.contacts?.[f]?.[e.dir];
+  if (contact) {
+    const { cx: sx, y: sy, rx, ry, lift } = contact;
+    const spread = 1 + Math.min(0.30, lift / 70), shade = 1 - Math.min(0.50, lift / 50);
+    cx.fillStyle = `rgba(8,6,14,${0.27 * shade})`; cx.beginPath();
+    cx.ellipse(x + sx, y + sy, rx * spread, ry * spread, 0, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = `rgba(8,6,14,${0.27 * shade})`; cx.beginPath();
+    cx.ellipse(x + sx, y + sy, rx * spread * 0.78, ry * spread * 0.72, 0, 0, Math.PI * 2); cx.fill();
+  }
+  cx.drawImage(sheets[k], f * FR, e.dir * FR, FR, FR, x, y, FR, FR);
 }
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   cx.drawImage(ground, 0, 0);
-  if (YOU.ready && SPR.anims[animKey(P)]) { update(dt); shadow(P); drawEnt(P); }
+  if (YOU.ready && SPR.anims[animKey(P)]) { update(dt); drawEnt(P); }
   turnTick(dt); galleryTick(now);
   requestAnimationFrame(loop);
 }
@@ -1064,10 +1070,68 @@ function shrink(buf) {
   }
   return o;
 }
+// The sheet pivot is fixed for export, but the feet do not always project to
+// that row. Find the pose's support from skinned mesh vertices before yawing it.
+const FLIGHT = /flying|flight|hover|glid/i;
+const AERIAL = /jump|leap|hop|flip|aerial|airborne|falling|flying|flight|hover|take[ _-]?off|glid|landing|land(?:[ _-]|$)|vault/i;
+function groundSupport(THREE) {
+  const v = new THREE.Vector3(), near = [], band = Math.min(R3.H * 0.035, 2.6 / R3.ppu);
+  let low = Infinity;
+  R3.model.traverseVisible((o) => {
+    const pos = o.isMesh && o.geometry?.attributes.position;
+    if (!pos || (Array.isArray(o.material) ? o.material.every((m) => !m?.visible) : !o.material?.visible)) return;
+    for (let i = 0; i < pos.count; i++) {
+      o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld);
+      if (!Number.isFinite(v.x + v.y + v.z) || v.y > low + band) continue;
+      if (v.y < low - band) near.length = 0;
+      low = Math.min(low, v.y); near.push(v.x, v.y, v.z);
+    }
+  });
+  const support = [];
+  for (let i = 0; i < near.length; i += 3) if (near[i + 1] <= low + band) support.push([near[i], near[i + 2]]);
+  return { low, support };
+}
+// Alpha testing, outlines and downsampling can move the visible contact a
+// couple of pixels. If the mesh contact is hidden, use the visible base.
+function visibleSupport(px, left, right, top, bottom) {
+  let row = -1, x0 = FR, x1 = 0;
+  const lx = Math.max(0, Math.floor(left)), rx = Math.min(FR - 1, Math.ceil(right));
+  for (let y = Math.min(FR - 1, Math.ceil(bottom)); y >= Math.max(0, Math.floor(top)); y--) {
+    for (let x = lx; x <= rx; x++) if (px[(y * FR + x) * 4 + 3]) { row = Math.max(row, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    if (row >= 0 && y <= row - 2) break;
+  }
+  return row < 0 ? null : { row, x0, x1 };
+}
+function shadowContacts(raw, poses, ppu, origin, floor) {
+  const sin = Math.sin(TILT), cos = Math.cos(TILT);
+  return poses.map(({ low, support }, f) => raw[f].map((px, d) => {
+    const lift = floor === null ? 0 : Math.min(45, Math.max(0, (low - floor) * ppu * cos));
+    const a = d * Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+    for (const [x, z] of support) {
+      const X = FR / 2 + (x * c + z * s) * ppu, Y = origin + ((z * c - x * s) * sin - low * cos) * ppu;
+      l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y);
+    }
+    const hit = visibleSupport(px, l - 3, r + 3, t - 5, b + 3);
+    if (!hit) {
+      const base = visibleSupport(px, 0, FR - 1, 0, FR - 1);
+      if (!base) return null;
+      return { cx: (base.x0 + base.x1) / 2, y: base.row + 1 + (Number.isFinite(lift) ? lift : 0),
+        rx: Math.max(4, (base.x1 - base.x0) / 2 + 3), ry: 3, lift: Number.isFinite(lift) ? lift : 0 };
+    }
+    // Put the ellipse under the support plane; its back edge meets the
+    // visible sole. An airborne pose projects onto the stable ground plane.
+    const rx = Math.max(4, (r - l) * 0.58 + 3), ry = Math.max(2.5, (b - t) * 0.54 + 2.5);
+    const y = Math.min((t + b) / 2 + 0.8, hit.row + 1.5);
+    return { cx: (l + r) / 2, y: y + lift, rx, ry, lift };
+  }));
+}
 async function renderClip(THREE, clip, info, progress) {
-  const r = R3.renderer, gl = r.getContext(), buf = new Uint8Array(RW * RW * 4), out = [];
+  const r = R3.renderer, gl = r.getContext(), buf = new Uint8Array(RW * RW * 4), out = [], poses = [];
   for (let f = 0; f < info.frames; f++) {
+    R3.pivot.rotation.y = 0;
     poseAt(THREE, clip, info.times[f]); fitPose(THREE);
+    poses.push(groundSupport(THREE));
     const col = [];
     for (let d = 0; d < 8; d++) {
       R3.pivot.rotation.y = d * Math.PI / 4; R3.pivot.updateMatrixWorld(true);
@@ -1077,6 +1141,13 @@ async function renderClip(THREE, clip, info, progress) {
     out.push(col); progress((f + 1) / info.frames);
     await tick();
   }
+  const name = clip.userData?.lib || clip.name, ppu = R3.ppu, origin = R3.cam.top * ppu;
+  const risePPU = ppu * Math.cos(TILT);
+  let floor = AERIAL.test(name) ? Math.min(0, ...poses.map(({ low }) => low)) : null;
+  // An imported flight loop may start in mid-air; it has no landing pose.
+  if (floor !== null && FLIGHT.test(name)) floor = Math.min(floor, Math.min(...poses.map(({ low }) => low)) - 7 / risePPU);
+  info.groundRow = Math.round(origin - (floor ?? 0) * risePPU);
+  info.contacts = shadowContacts(out, poses, ppu, origin, floor);
   return out; // out[frame][dir]
 }
 // k-means on the whole character so every clip shares one 16-colour palette
@@ -1129,7 +1200,7 @@ async function makeSheets(list) {
     const k = 'you/' + c.id, url = cvs.toDataURL('image/png'), im = new Image();
     im.src = url; await im.decode().catch(() => {});
     sheets[k] = im; delete c.raw;
-    SPR.anims[k] = { url, dirs: 8, frames: c.info.frames, fps: c.info.fps, loop: c.info.loop, cut: c.info.cut, foot: FOOT, label: c.name };
+    SPR.anims[k] = { url, dirs: 8, frames: c.info.frames, fps: c.info.fps, loop: c.info.loop, cut: c.info.cut, foot: FOOT, label: c.name, groundRow: c.info.groundRow, contacts: c.info.contacts };
     await tick();
   }
 }
