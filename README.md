@@ -1,50 +1,85 @@
-# Mixamo Pixel Sprites
+# 믹사모 픽셀 스프라이트
 
-Turn any Mixamo character into 8-direction pixel-art sprite sheets, right in your browser. Give it new moves from a library of 342 free animations, watch it walk and run as a pixel sprite, and download the sheets (plus the 3D model) for your own games.
+**[한국어판 실행](https://sigco3111.github.io/mixamo-pixel-sprites-ko/)** · [원본 프로젝트](https://github.com/Toltecs101/mixamo-pixel-sprites) · [영문 원본 README](README.en.md)
 
-**[Try it live](https://toltecs101.github.io/mixamo-pixel-sprites/)**
+FBX 또는 GLB의 3D 캐릭터와 애니메이션을 게임에 쓸 **8방향 픽셀 스프라이트 시트**로 변환하는 웹 도구입니다. 캐릭터를 넣고 애니메이션을 고르면 한 동작을 여덟 방향으로 미리 볼 수 있습니다. 결과는 투명 PNG로 저장하거나 3D 모델과 함께 ZIP으로 내려받습니다. 모델과 애니메이션은 브라우저에서 처리하며 서버에 올리지 않습니다.
 
-![The soldier from Mixamo running as a pixel sprite in the stage](docs/preview.png)
+![한국어판 데스크톱: 샘플 캐릭터를 불러와 달 표면에서 재생 중인 화면](preview-ko.png)
 
-## What it does
+<details>
+<summary>모바일 화면과 스프라이트 시트 보기</summary>
 
-- **Bring your own character.** Drop in a Mixamo `.fbx` (downloaded as FBX Binary, With Skin) or a `.glb`. Any animation that came with it is rendered too.
-- **Pixel art, not a filter.** Each frame is rendered in 3D from a 28° camera at 4x size, shrunk to a 128 px frame, cut to the character's own 16-colour palette and outlined.
-- **8 directions.** Every move is drawn facing S, SE, E, NE, N, NW, W and SW.
-- **342 moves to learn.** Animations from Mesh2Motion and KayKit, retargeted onto your character's skeleton. Each card in the gallery previews your character doing the move as a pixel sprite. Tap one to learn it.
-- **Walk and run in the box.** WASD walks, Shift runs, or hold the box on a phone. Clips named Walk and Run are used, with the speed read from the clip so the feet stay planted. If your files have no walk or run, your character learns the library's.
-- **Downloads.**
-  - One move's sprite sheet (`.png`)
-  - One move as a 3D model plus its sheet (`.zip` with `.glb`, `.png` and `.json`)
-  - A pack of any moves you tick: one `.glb` with every move as a named animation, a sheet per move, and a `.json` manifest
-- **Private.** Everything runs in your browser. Your files are never uploaded.
+<img src="preview-mobile-ko.png" alt="모바일 한국어 UI와 터치 조작 안내" width="320">
 
-## Sprite sheet layout
+![원작 자료: 달리기 스프라이트 시트 8방향 예시](docs/sheet-running.png)
 
-![A Running sprite sheet: 8 rows of directions, 8 frames each](docs/sheet-running.png)
+위 시트 예시는 원작 자료입니다. 한국어판 실행 화면의 여우는 [Khronos Fox 샘플](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox)입니다. PixelMannen의 모델(CC0), tomkranis의 리그와 애니메이션(CC BY 4.0), AsoboStudio와 scurest의 glTF 변환(CC BY 4.0)을 사용해 픽셀 미리보기를 만들었습니다. 샘플 모델 파일은 이 저장소에 포함하지 않습니다.
 
-- Frames are 128 x 128 px. Rows are directions, top to bottom: S, SE, E, NE, N, NW, W, SW. Columns are frames in order.
-- The feet are at (64, 121) in every frame. Use that as the sprite's pivot.
-- Moves are baked in place: travel is taken out of the hips, so your game moves the sprite.
-- The `.json` next to each sheet gives the frame count, frames per second and whether the move loops.
+</details>
 
-## How to use it
+## 사용법
 
-1. In [Mixamo](https://www.mixamo.com), pick a character and download it as **FBX Binary** with **Skin: With Skin**.
-2. Open the page and choose the file, or drop it anywhere on the page.
-3. Tap moves in **Give it new moves** to learn them; the selected one plays in the box.
-4. Use **Download this action** under a sheet, or tick moves in **Download a pack**.
+1. [Mixamo](https://www.mixamo.com)에서 캐릭터를 `FBX Binary`와 `With Skin` 옵션으로 받습니다. 뼈대와 애니메이션이 들어 있는 `.glb`도 사용할 수 있습니다.
+2. **캐릭터 선택**을 누르거나 파일을 창에 끌어다 놓습니다. 기존 모델에 동작만 추가하려면 **애니메이션 추가**를 선택합니다. 추가 FBX는 `With Skin` 또는 `Without Skin`을 사용할 수 있습니다.
+3. 기존 동작은 시트 탭에서 고릅니다. 새 동작은 라이브러리에서 분류를 열고 카드를 누릅니다. 모델과 동작의 뼈대가 맞지 않으면 해당 동작을 적용할 수 없습니다.
+4. 이동 미리보기에서 PC는 `WASD` 또는 방향키로 걷고 `Shift`를 누른 채 달립니다. `Space`로 현재 동작을 다시 재생합니다. 터치 화면에서는 미리보기 바닥을 길게 눌러 그 방향으로 이동합니다.
+5. **스프라이트 시트**의 화살표로 미리보기 방향을 바꿉니다. PNG만 필요하면 **스프라이트 시트 (.png)**, 3D 모델까지 필요하면 **3D 모델 + 시트 (.zip)**를 누릅니다. 여러 동작은 **동작 묶음 다운로드**에서 필요한 것만 선택하세요.
 
-To add more of your own Mixamo animations, download each as FBX Binary (With or Without Skin) and use **Add animations**.
+## 구현된 시스템 상세
 
-## Running it yourself
+### 가져오기와 동작 적용
 
-It's a single file: `index.html`. Serve it from any static host (GitHub Pages, Netlify, your own site) or open it locally through a small web server. It loads three.js from jsDelivr and its fonts from Google Fonts, so it needs an internet connection.
+- `FBXLoader` 또는 `GLTFLoader`가 브라우저의 로컬 파일을 읽습니다. 모델과 함께 들어 있는 애니메이션, 그리고 따로 받은 동작 파일을 처리합니다.
+- 리타게팅은 뼈 이름의 Mixamo 접두사 등을 정리해 일치 여부를 확인합니다. 일치하는 뼈가 3개 미만이거나 트랙에 나타나는 뼈의 절반 미만이면 적용하지 않습니다. 별도 무기 파일을 손에 붙이는 기능은 없습니다.
+- 내장 목록은 Mesh2Motion 212개, KayKit 130개로 총 342개입니다. 근접, 원거리·마법, 이동, 피격·넘어짐, 대기·감정 표현, 춤, 작업, 언데드 분류를 사용합니다. 카드 미리보기는 남동 방향에서 8프레임으로 생성되며, 선택한 동작은 8방향 시트로 다시 변환됩니다.
+- 이동 무대는 걷기·달리기 클립과 속도를 골라 캐릭터를 움직입니다. 모델에 이 동작이 없으면 기본 라이브러리 클립의 적용을 시도합니다. 멈추면 선택한 동작으로 돌아갑니다.
 
-## Credits and licences
+### 시트 배치와 게임에서 쓰는 법
 
-- **Code:** MIT licence, see [LICENSE](LICENSE). Made by VOIDMONKX.
-- **Moves:** the [Mesh2Motion](https://github.com/scottpetrovic/mesh2motion-app) animation library (motion by Quaternius and others) and [KayKit Character Animations](https://kaylousberg.itch.io/kaykit-character-animations) by Kay Lousberg, released under CC0.
-- **[three.js](https://threejs.org):** MIT licence, loaded from jsDelivr.
-- **Fonts:** Silkscreen and Barlow, from Google Fonts, under the SIL Open Font License.
-- **Characters:** none are included. Characters you download from Mixamo are covered by Adobe's Mixamo terms.
+| 항목 | 값 |
+| --- | --- |
+| 셀 크기 | `128 × 128 px` |
+| 행 순서 | `S`, `SE`, `E`, `NE`, `N`, `NW`, `W`, `SW` |
+| 열 순서 | 왼쪽에서 오른쪽으로 시간순 |
+| 발 기준점 | 셀의 왼쪽 위 기준 `(64, 121)` |
+| 시트 크기 | `방향당 프레임 수 × 128` 픽셀 너비, `1024` 픽셀 높이 |
+
+예를 들어 방향당 8프레임이라면 PNG는 `1024 × 1024`입니다. 맨 위 행이 남쪽이고 다섯 번째 행이 북쪽입니다. 발 기준점에 피벗을 맞추고, 실제 이동은 게임 엔진에서 처리합니다. 고관절 기반 전진 이동을 제거하는 경로가 있지만 모든 입력 모델에서 발 위치나 클리핑이 자동으로 보정되는 것은 아닙니다. 무기가 길거나 자세 변화가 큰 동작은 각 방향의 첫 프레임과 끝 프레임을 확인하세요.
+
+| 내보내기 | 들어 있는 파일 |
+| --- | --- |
+| 단일 PNG | 투명 스프라이트 시트 |
+| 단일 동작 ZIP | GLB 모델, PNG, 프레임 수·방향·FPS를 담은 JSON |
+| 동작 묶음 ZIP | 선택한 클립이 이름을 유지하는 GLB 1개, 동작별 PNG, 동작 목록 JSON |
+
+한국어 이름은 화면에만 표시합니다. 원본 파일에서 가져온 동작 이름은 그대로 보이며, 라이브러리 내부 ID, GLB의 원래 클립 이름, 파일명 생성 방식, JSON 키와 방향 코드는 유지했습니다.
+
+## 기술 상세
+
+- **렌더러:** Three.js `0.170.0`, WebGL, 직교 카메라. 28° 내려다보는 시점에서 모델을 방향별로 45°씩 회전합니다. 한국어판에는 법선 데이터가 없는 메시에서 색이 검게 나오지 않도록 법선을 계산하는 보완을 포함했습니다. 원본의 재질과 텍스처는 GLB 내보내기에 사용됩니다.
+- **픽셀 처리:** 방향별로 `512 × 512`에서 렌더링합니다. 각 `4 × 4` 블록에서 불투명한 샘플의 색을 평균해 `128 × 128`로 줄입니다. 처음 렌더링한 캐릭터 프레임의 색을 바탕으로 최대 16색 팔레트를 만들고, 색마다 가장 가까운 팔레트 값을 찾아 바꿉니다. 윤곽 바깥에 1픽셀 외곽선을 그립니다. 새로 추가한 동작에도 같은 팔레트를 사용합니다.
+- **동작 데이터:** HTML 안에 리그 정의와 압축된 키프레임 데이터를 포함합니다. 렌더러와 로더는 필요할 때 jsDelivr에서 불러옵니다. Canvas 2D가 최종 시트와 무대를 표시합니다.
+- **한국어 UI:** 메뉴·도움말, 오류·진행·내보내기 상태, 8방향 표기, 접근성 레이블, 내장 동작 342개를 번역했습니다. 한글에는 Noto Sans KR을 사용하고 픽셀 스타일 영문 글꼴은 유지했습니다. 모바일 터치 버튼을 최소 44px 높이로 키웠습니다.
+- **개인정보:** 캐릭터 파일은 브라우저가 로컬에서 읽습니다. 다만 페이지에서 Three.js와 글꼴을 받기 위해 CDN과 Google Fonts에 접속합니다. 인터넷 연결과 WebGL을 지원하는 브라우저가 필요합니다.
+
+## 로컬 실행
+
+빌드나 서버 프로그램 설치 과정이 없습니다. 저장소를 받은 뒤 아래처럼 정적 서버를 실행합니다.
+
+```sh
+python3 -m http.server 8000
+```
+
+브라우저에서 `http://localhost:8000/`을 열고 위 방법으로 캐릭터를 넣습니다. 앱은 `index.html` 하나에 있으며, `docs/`에는 원작 예시 이미지가 있고, `README.en.md`에는 원작 설명이 있습니다. GitHub Pages에서는 `main` 브랜치의 루트에서 제공합니다.
+
+## 확인한 범위와 알려진 제한
+
+- Fox 샘플로 파일 가져오기, 8방향 시트, 방향 전환, PNG·단일 ZIP·묶음 ZIP, 한국어 오류 메시지, 390px 모바일 터치 조작을 확인했습니다. Fox의 `Survey`는 방향당 34프레임으로 `4352 × 1024` 투명 시트를 생성했습니다.
+- 모든 뼈대·재질과 342개 동작 각각의 리타게팅까지 확인한 것은 아닙니다. 별도 장비 결합, 특정 동작의 발 고정이나 64px 축소 품질이 필요하면 실제 게임에서 쓸 모델로 따로 검사하세요.
+
+## 원작 및 라이선스
+
+- 코드: [VOIDMONKX](https://github.com/Toltecs101/mixamo-pixel-sprites), MIT. 원본 저작권 고지와 [LICENSE](LICENSE)를 유지합니다.
+- 동작: [Mesh2Motion](https://github.com/scottpetrovic/mesh2motion-app)(Quaternius 외), [KayKit Character Animations](https://kaylousberg.itch.io/kaykit-character-animations)(Kay Lousberg), CC0 1.0.
+- [Three.js](https://threejs.org/): MIT. Silkscreen, Barlow, Barlow Condensed, Noto Sans KR: SIL Open Font License.
+- 앱에는 캐릭터 파일이 포함되지 않습니다. Mixamo에서 가져온 캐릭터는 Adobe의 Mixamo 이용 조건을 따릅니다.
