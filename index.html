@@ -128,6 +128,7 @@ button.card .compat { font: 500 12px/1.35 var(--f-cond); letter-spacing: 0; text
 button.card[data-unsupported] { opacity: 1; }
 button.card[data-unsupported] canvas { opacity: .4; }
 button.card[data-unsupported] .compat, button.card[data-preview-error] .compat { color: #f0b684; }
+#materialNote { color: #f0b684; overflow-wrap: anywhere; }
 #sheetResult { margin: 4px 0 10px; overflow-wrap: anywhere; }
 .packlist { display: flex; flex-wrap: wrap; gap: 6px; }
 label.chk { display: inline-flex; gap: 7px; align-items: center; font: 600 14px/1 var(--f-cond); letter-spacing: 0.01em; text-transform: uppercase; color: var(--dim); background: var(--panel); border: 1px solid var(--line); padding: 7px 10px; border-radius: 3px; cursor: pointer; }
@@ -205,10 +206,10 @@ label.chk:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
       <div class="drop-main">
         <p class="drop-title">여기에 .fbx 또는 .glb 파일 놓기</p>
         <div class="drop-btns">
-          <label class="btn primary"><input id="fChar" class="vh" type="file">캐릭터 선택</label>
-          <label class="btn"><input id="fAnim" class="vh" type="file" multiple>애니메이션 추가</label>
+          <label class="btn primary"><input id="fChar" class="vh" type="file" multiple accept=".fbx,.glb,.png,.jpg,.jpeg,.webp,.avif,.bmp,.gif,.tga,.bin">캐릭터·텍스처 선택</label>
+          <label class="btn"><input id="fAnim" class="vh" type="file" multiple accept=".fbx,.glb">애니메이션 추가</label>
         </div>
-        <p class="fine">선택한 파일은 브라우저 안에서만 처리되며 서버에 업로드되지 않습니다.</p>
+        <p class="fine">외부 이미지가 필요한 모델은 이미지 파일도 함께 선택하세요. 파일은 브라우저 안에서만 처리되며 서버에 업로드되지 않습니다.</p>
       </div>
       <ol class="how">
         <li><b>캐릭터:</b> Mixamo에서 FBX Binary 형식과 With Skin 옵션으로 내려받으세요. 모델과 함께 저장된 애니메이션도 불러옵니다.</li>
@@ -217,6 +218,7 @@ label.chk:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
       </ol>
     </div>
     <div class="status" id="status" role="status" aria-live="polite"><p id="msg" hidden></p><div class="meter" id="meter" hidden><i id="meterBar"></i></div></div>
+    <p class="fine" id="materialNote" role="status" hidden></p>
     <div class="youinfo" id="youInfo" hidden></div>
     <div class="lib" id="lib" hidden>
       <h3>라이브러리 동작 추가</h3>
@@ -419,8 +421,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const tick = () => new Promise((r) => setTimeout(r, 0));
 let T3 = null;
 function engine() {
-  return T3 || (T3 = Promise.all([import('three'), import('three/addons/loaders/FBXLoader.js'), import('three/addons/loaders/GLTFLoader.js')])
-    .then(([THREE, F, G]) => ({ THREE, FBXLoader: F.FBXLoader, GLTFLoader: G.GLTFLoader }))
+  return T3 || (T3 = Promise.all([import('three'), import('three/addons/loaders/FBXLoader.js'), import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/TGALoader.js')])
+    .then(([THREE, F, G, T]) => ({ THREE, FBXLoader: F.FBXLoader, GLTFLoader: G.GLTFLoader, TGALoader: T.TGALoader }))
     .catch((err) => { T3 = null; throw Object.assign(new Error("3D 엔진을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요."), { cause: err }); }));
 }
 const R3 = { renderer: null, scene: null, cam: null, pivot: null, model: null, mixer: null, action: null, bones: {}, hips: null, hipQ: null, hipM: null, hipY: 0, feet: [], H: 1, ppu: 1 };
@@ -486,34 +488,163 @@ function facingYaw(THREE, l, r) {
   if (L.lengthSq() < 1e-12) return 0;
   const f = L.cross(new THREE.Vector3(0, 1, 0)); return Math.atan2(f.x, f.z);
 }
-async function parseFile(file, keepNames = false) {
-  const { THREE, FBXLoader, GLTFLoader } = await engine();
+const MATERIAL_MAPS = ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'bumpMap', 'aoMap', 'lightMap', 'specularMap', 'roughnessMap', 'metalnessMap'];
+const SIDECAR = /\.(?:png|jpe?g|webp|avif|bmp|gif|tga|bin)$/i;
+function textureFileName(raw) {
+  let key = String(raw || '').split(/[?#]/, 1)[0].replace(/\\/g, '/');
+  try { key = decodeURIComponent(key); } catch (_) {}
+  return key.split('/').pop().normalize('NFC');
+}
+function localResources(THREE, TGALoader, resources) {
+  const manager = new THREE.LoadingManager(), urls = new Map(), failed = new Set(), outstanding = new Map(), byName = new Map(), localUrls = new Map();
+  const missing = 'data:application/octet-stream;base64,';
+  const MIME = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', avif:'image/avif', bmp:'image/bmp', gif:'image/gif', tga:'image/x-tga' };
+  for (const file of resources) {
+    const k = file.name.normalize('NFC').toLowerCase();
+    if (!byName.has(k)) byName.set(k, []);
+    byName.get(k).push(file);
+  }
+  const labelFor = (url) => urls.get(url)?.name || (/^(blob:|data:)/i.test(url) ? '내장 이미지' : textureFileName(url));
+  const start = manager.itemStart.bind(manager), end = manager.itemEnd.bind(manager);
+  manager.itemStart = (url) => { outstanding.set(url, (outstanding.get(url) || 0) + 1); start(url); };
+  manager.itemEnd = (url) => { if (outstanding.get(url) > 1) outstanding.set(url, outstanding.get(url) - 1); else outstanding.delete(url); end(url); };
+  manager.onError = (url) => { if (url !== missing) failed.add(labelFor(url) || '이름 없는 이미지'); };
+  manager.addHandler(/\.tga(?:$|[?#])/i, new TGALoader(manager));
+  manager.setURLModifier((uri) => {
+    if (/^(blob:|data:)/i.test(uri)) return uri; // embedded assets, not a network request
+    const name = textureFileName(uri), candidates = byName.get(name.toLowerCase()) || [];
+    const chosen = candidates.find((f) => f.name === name);
+    const exactCount = candidates.filter((f) => f.name === name).length;
+    const file = exactCount === 1 ? chosen : candidates.length === 1 ? candidates[0] : null;
+    if (!file) {
+      failed.add(name ? `${name}${candidates.length > 1 ? ' (동일 이름 파일이 여러 개)' : ''}` : '이름 없는 이미지');
+      return missing; // fail cleanly without a remote request
+    }
+    if (!localUrls.has(file)) {
+      const kind = MIME[file.name.split('.').pop().toLowerCase()] || 'application/octet-stream';
+      const url = URL.createObjectURL(new Blob([file], { type: kind }));
+      urls.set(url, file); localUrls.set(file, url);
+    }
+    return localUrls.get(file);
+  });
+  return {
+    manager, failed,
+    async finish() {
+      const t0 = performance.now();
+      while (outstanding.size && performance.now() - t0 < 3500) await new Promise((res) => setTimeout(res, 40));
+      for (const url of outstanding.keys()) if (url !== missing) failed.add(labelFor(url) || '이름 없는 이미지');
+    },
+    close() { for (const url of urls.keys()) URL.revokeObjectURL(url); },
+  };
+}
+async function parseFile(file, keepNames = false, resources = []) {
+  const { THREE, FBXLoader, GLTFLoader, TGALoader } = await engine();
   const buf = await file.arrayBuffer(), ext = file.name.split('.').pop().toLowerCase(), base = file.name.replace(/\.[^.]+$/, '');
-  let root, clips;
-  if (ext === 'glb') { const g = await new GLTFLoader().parseAsync(buf, ''); root = g.scene; clips = g.animations; }
-  else { root = new FBXLoader().parse(buf, ''); clips = root.animations; }
+  const assets = localResources(THREE, TGALoader, resources);
+  let root, clips, declared = new Set();
+  try {
+    if (ext === 'glb') {
+      const g = await new GLTFLoader(assets.manager).parseAsync(buf, ''); root = g.scene; clips = g.animations;
+      for (const [m, ids] of g.parser.associations) {
+        const source = g.parser.json.materials?.[ids.materials];
+        if (!m.isMaterial || m.map || !source) continue;
+        const useColorTexture = source.pbrMetallicRoughness?.baseColorTexture || source.extensions?.KHR_materials_pbrSpecularGlossiness?.diffuseTexture;
+        if (useColorTexture) declared.add(m);
+      }
+    } else { root = new FBXLoader(assets.manager).parse(buf, ''); clips = root.animations; }
+    // Some FBX exports keep the exact material name and UVs but never include an
+    // image reference. Only fill that gap if one supplied image matches the name.
+    const candidates = new Map(), supplied = new Set();
+    for (const f of resources) if (!/\.bin$/i.test(f.name)) {
+      const key = f.name.replace(/\.[^.]+$/, '').normalize('NFC').toLowerCase();
+      candidates.set(key, candidates.has(key) ? null : f);
+    }
+    root.traverse((o) => {
+      if (!o.isMesh || !o.geometry.getAttribute('uv')) return;
+      for (const m of [].concat(o.material || [])) {
+        const named = candidates.get(m.name.normalize('NFC').toLowerCase());
+        if (m.map || !named || supplied.has(m)) continue;
+        const loader = /\.tga$/i.test(named.name) ? assets.manager.getHandler('.tga') : new THREE.TextureLoader(assets.manager);
+        m.map = loader.load(named.name);
+        m.map.colorSpace = THREE.SRGBColorSpace;
+        m.map.flipY = ext !== 'glb';
+        supplied.add(m);
+      }
+    });
+    await assets.finish();
+  } finally { assets.close(); }
   let skinned = false; root.traverse((o) => { if (o.isSkinnedMesh) skinned = true; });
   clips = (clips || []).filter((c) => c.tracks.length);
   clips.forEach((c, i) => { if (!keepNames) c.name = niceName(c.name, base, i, clips.length); if (!(c.duration > 0)) c.resetDuration(); });
   root.updateMatrixWorld(true);
   const { bones, restW, restL, restP } = restOf(THREE, root, (o) => o.isBone, boneKey);
   const hips = bones.hips, src = hips && hips.parent ? { root, bones, restW, restL, restP, hips, yaw: facingYaw(THREE, bones.leftupleg, bones.rightupleg), pq: hips.parent.getWorldQuaternion(new THREE.Quaternion()), pm: hips.parent.matrixWorld.clone(), restY: hips.getWorldPosition(new THREE.Vector3()).y } : null;
-  return { name: base, root, clips, skinned, src };
+  return { name: base, root, clips, skinned, src, missingMedia: assets.failed, declared };
 }
-function toLambert(THREE, m) {
-  if (Array.isArray(m)) return m.map((x) => toLambert(THREE, x));
-  const map = m.map || null;
-  return new THREE.MeshLambertMaterial({ map, color: m.color ? m.color.clone() : new THREE.Color(0xffffff), vertexColors: !!m.vertexColors, side: m.side ?? THREE.FrontSide, alphaTest: map ? 0.5 : 0 });
+function textureReady(t) {
+  const im = t?.image;
+  return !!(im && im.complete !== false && (im.width || im.videoWidth || im.data));
+}
+function mapUsable(t, geometry) {
+  const channel = t.channel || 0;
+  const uv = geometry.getAttribute(channel ? `uv${channel}` : 'uv');
+  return textureReady(t) && !!uv?.count && uv.count === geometry.getAttribute('position').count;
+}
+function normalDataOK(geometry) {
+  const n = geometry.getAttribute('normal');
+  if (!n || n.count !== geometry.getAttribute('position').count) return false;
+  for (let i = 0; i < n.count; i++) {
+    const len = n.getX(i)**2 + n.getY(i)**2 + n.getZ(i)**2;
+    if (!Number.isFinite(len) || len < 1e-10) return false;
+  }
+  return true;
+}
+function spriteMaterial(THREE, original, geometry, pc, audit) {
+  const material = original || new THREE.MeshStandardMaterial({ color: 0xa9afbc });
+  let usable = material;
+  if (!original) audit.notes.add('재질이 없는 부분에는 회색 기본 재질 사용');
+  let lostColor = pc.declared.has(material);
+  const maps = {};
+  for (const key of MATERIAL_MAPS) {
+    const t = material[key]; if (!t) continue;
+    if (mapUsable(t, geometry)) { maps[key] = t; continue; }
+    if (usable === material) usable = material.clone();
+    usable[key] = null;
+    audit.notes.add(`이미지 또는 UV 없음: ${t.name || material.name || '이름 없는 재질'}`);
+    if (key === 'map') lostColor = true;
+  }
+  if (lostColor && !maps.map) {
+    audit.notes.add(`대체 색으로 표시: ${material.name || '이름 없는 재질'}`);
+    if (usable === material) usable = material.clone();
+    const c = usable.color;
+    if (c && Math.max(c.r, c.g, c.b) < .004) c.set(0xa9afbc);
+  }
+  const color = usable.color?.clone() || new THREE.Color(0xa9afbc);
+  const vertexColors = !!geometry.getAttribute('color') && (material.vertexColors || !original);
+  const light = usable.emissive;
+  if (maps.map || vertexColors || (light && Math.max(light.r, light.g, light.b) >= .004) || Math.max(color.r, color.g, color.b) >= .004) audit.onlyBlack = false;
+  const alphaTest = usable.alphaTest > 0 ? usable.alphaTest : (maps.alphaMap || usable.transparent ? .25 : 0);
+  // Use binary transparency for sprite silhouettes and preserve ordinary opaque
+  // atlas alpha. Embedded glTF OPAQUE materials sometimes carry unused alpha values.
+  const opts = { map: maps.map || null, alphaMap: maps.alphaMap || null, color, vertexColors,
+    alphaTest, opacity: usable.transparent && usable.opacity <= 0 ? 0 : 1,
+    transparent: usable.transparent && usable.opacity <= 0, side: usable.side ?? THREE.FrontSide };
+  const sprite = usable.isMeshBasicMaterial ? new THREE.MeshBasicMaterial(opts) : new THREE.MeshLambertMaterial({
+    ...opts, emissive: usable.emissive?.clone() || new THREE.Color(0), emissiveIntensity: usable.emissiveIntensity ?? 1,
+    emissiveMap: maps.emissiveMap || null, normalMap: maps.normalMap || null, bumpMap: maps.bumpMap || null,
+    normalMapType: usable.normalMapType ?? THREE.TangentSpaceNormalMap, normalScale: usable.normalScale?.clone() || new THREE.Vector2(1, 1), bumpScale: usable.bumpScale ?? 1,
+  });
+  return { sprite, usable };
 }
 function dispose(obj) {
-  obj.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? [].concat(o.material) : []; for (const m of ms) { if (m.map) m.map.dispose(); m.dispose(); } });
-}
-async function texturesReady(model) {
-  const mats = []; model.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.map) mats.push(m); });
-  const ok = (t) => !!t.image && t.image.complete !== false && (t.image.width || t.image.data);
-  const t0 = performance.now();
-  while (mats.some((m) => !ok(m.map)) && performance.now() - t0 < 6000) await new Promise((r) => setTimeout(r, 60));
-  for (const m of mats) if (!ok(m.map)) { m.map = null; m.alphaTest = 0; m.needsUpdate = true; }
+  const gs = new Set(), ms = new Set(), ts = new Set();
+  obj.traverse((o) => {
+    if (o.geometry) gs.add(o.geometry);
+    for (const m of [].concat(o.material || [], ORIG.get(o) || [])) if (m) {
+      ms.add(m); for (const k of MATERIAL_MAPS) if (m[k]) ts.add(m[k]);
+    }
+  });
+  gs.forEach((g) => g.dispose()); ms.forEach((m) => m.dispose()); ts.forEach((t) => t.dispose());
 }
 const ORIG = new WeakMap(); // each mesh's own material, for the 3D download (kept out of userData, which the exporter writes into the file)
 async function setCharacter(pc, fitBundled = false, sample = null) {
@@ -531,7 +662,24 @@ async function setCharacter(pc, fitBundled = false, sample = null) {
   }
   if (R3.pivot) { R3.scene.remove(R3.pivot); dispose(R3.pivot); }
   const model = pc.root, pivot = new THREE.Group(), fix = new THREE.Group();
-  model.traverse((o) => { if (o.isMesh) { if (!o.geometry.getAttribute('normal')) o.geometry.computeVertexNormals(); ORIG.set(o, o.material); o.material = toLambert(THREE, o.material); o.frustumCulled = false; } });
+  const audit = { notes: new Set(), normals: 0, onlyBlack: true }, seen = new Set();
+  model.traverse((o) => {
+    if (!o.isMesh || !o.geometry.getAttribute('position')?.count) return;
+    if (!seen.has(o.geometry)) {
+      seen.add(o.geometry);
+      if (!normalDataOK(o.geometry)) { o.geometry.computeVertexNormals(); audit.normals++; }
+    }
+    const convert = (m) => spriteMaterial(THREE, m, o.geometry, pc, audit);
+    if (Array.isArray(o.material)) {
+      const pairs = o.material.map(convert); ORIG.set(o, pairs.map((p) => p.usable)); o.material = pairs.map((p) => p.sprite);
+    } else {
+      const { sprite, usable } = convert(o.material); ORIG.set(o, usable); o.material = sprite;
+    }
+    o.frustumCulled = false;
+  });
+  if (pc.missingMedia.size) audit.notes.add(`불러오지 못한 이미지: ${[...pc.missingMedia].slice(0, 8).join(', ')}${pc.missingMedia.size > 8 ? ` 외 ${pc.missingMedia.size - 8}개` : ''}`);
+  if (audit.onlyBlack) audit.notes.add('이 모델의 재질에 밝은 색이나 색상 이미지가 없습니다');
+  returnMaterialNotes(audit, !!sample);
   fix.add(model); pivot.add(fix); R3.scene.add(pivot);
   const bones = {}; model.traverse((o) => { if (o.isBone) { const k = boneKey(o.name); if (!(k in bones)) bones[k] = o; } });
   const hips = bones.hips || null;
@@ -1000,6 +1148,7 @@ function pickRoles() { // your own clips first; library moves only stand in when
 function clearYou() {
   for (const c of YOU.clips) { delete SPR.anims['you/' + c.id]; delete sheets['you/' + c.id]; }
   Object.assign(YOU, { ready: false, name: '', clips: [], palette: [], act: null, pick: new Set() }); libBox.hidden = true; packBox.hidden = true;
+  materialNote.hidden = true; materialNote.textContent = '';
   PREV.clear(); PREVIEW_ERRORS.clear(); RC.clear(); CLIP_STATUS.clear(); showSheetResult(''); pvQueue = []; NEAR = new Map();
   document.getElementById('youInfo').hidden = true;
   cur = null; Object.assign(P, { x: 0, z: 0.4, dir: 1, anim: 'act', t: 0 });
@@ -1031,8 +1180,6 @@ async function exportGLB(anims) { // your character with the given actions, as a
   const m = R3.model, holder = m.parent, wrap = new THREE.Group(), swap = [];
   wrap.name = YOU.name; wrap.scale.setScalar(R3.H > 20 ? 0.01 : 1); // Mixamo FBX is in centimetres; glTF is in metres
   m.traverse((o) => { if (o.isMesh && ORIG.has(o)) { swap.push([o, o.material]); o.material = ORIG.get(o); } });
-  const MAPS = ['map', 'emissiveMap', 'normalMap', 'specularMap', 'bumpMap', 'aoMap', 'roughnessMap', 'metalnessMap'];
-  m.traverse((o) => { for (const mt of o.isMesh ? [].concat(o.material) : []) for (const k of MAPS) { const t = mt[k]; if (t && !(k === 'map' && (mt.alphaMap || mt.alphaTest > 0))) t.userData.mimeType = 'image/jpeg'; } }); // JPEG keeps the file small
   R3.mixer.stopAllAction(); R3.action = null;
   for (let k = 0; k < 2; k++) m.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.pose(); });
   holder.remove(m); wrap.add(m);
@@ -1100,6 +1247,12 @@ packGo.onclick = async () => {
   finally { busy = false; lock(false); packCount(); }
 };
 // ---------- interface ----------
+const materialNote = document.getElementById('materialNote');
+function returnMaterialNotes(audit, bundled) {
+  materialNote.hidden = !audit.notes.size;
+  if (!audit.notes.size) { materialNote.textContent = ''; return; }
+  materialNote.textContent = `재질 확인: ${[...audit.notes].join(' · ')}.${bundled ? '' : ' 외부 이미지 파일을 모델과 함께 선택하거나, 텍스처를 포함한 GLB로 다시 내보내 보세요.'}`;
+}
 const msg = document.getElementById('msg'), meter = document.getElementById('meter'), bar = document.getElementById('meterBar'), drop = document.getElementById('drop');
 const fChar = document.getElementById('fChar'), fAnim = document.getElementById('fAnim');
 const samplePick = document.getElementById('samplePick'), sampleOpen = document.getElementById('sampleOpen');
@@ -1140,6 +1293,7 @@ async function giveLegs(THREE) {
 async function handleFiles(list, mode, sample = null) { // mode : 'char' (nouveau perso), 'anim' (ajouter), 'drop' (devine)
   if (busy) return;
   const files = [...list].filter((f) => /\.(fbx|glb)$/i.test(f.name));
+  const resources = [...list].filter((f) => SIDECAR.test(f.name));
   if (!sample && !files.length) { say(`.fbx 또는 .glb 파일을 선택하세요. Mixamo에서는 FBX Binary 형식으로 내려받으세요.`, true); return; }
   busy = true; lock(true); prog(0);
   const errors = [];
@@ -1147,20 +1301,21 @@ async function handleFiles(list, mode, sample = null) { // mode : 'char' (nouvea
     if (sample) {
       sampleState.textContent = ' · 불러오는 중…';
       say(`${sample.textContent} 샘플 불러오는 중…`);
-      const res = await fetch(new URL(sample.dataset.file, document.baseURI));
+      const url = new URL(sample.dataset.file, document.baseURI);
+      if (sample.value === 'wizard' || sample.value === 'woman') url.searchParams.set('v', 'texture-1');
+      const res = await fetch(url);
       if (!res.ok) throw new Error('샘플 파일을 받지 못했습니다. 잠시 후 다시 시도하세요.');
       files.push(new File([await res.arrayBuffer()], sample.dataset.file, { type: 'model/gltf-binary' }));
     }
     say('3D 렌더러 불러오는 중…');
     const { THREE } = await engine();
     const parsed = [];
-    for (const f of files) { say(`${f.name} 읽는 중…`); await tick(); try { parsed.push(await parseFile(f, !!sample)); } catch (e) { errors.push(readable(e, f.name)); } }
+    for (const f of files) { say(`${f.name} 읽는 중…`); await tick(); try { parsed.push(await parseFile(f, !!sample, resources)); } catch (e) { errors.push(readable(e, f.name)); } }
     let ch = null;
     if (mode === 'char' || !R3.model) {
       ch = parsed.find((p) => p.skinned);
       if (!ch) throw new Error(parsed.length ? `${parsed[0].name}에 뼈대를 가진 캐릭터가 없습니다. Mixamo에서 With Skin 옵션으로 받은 캐릭터를 선택하세요.` : errors.join(' '));
       clearYou(); await setCharacter(ch, !!sample && sample.value !== 'knight', sample?.value); YOU.name = ch.name.replace(/_+/g, ' ').trim(); YOU.sample = !!sample;
-      say('텍스처 불러오는 중…'); await texturesReady(R3.model);
     }
     const fresh = [];
     for (const p of parsed) for (const c of p.clips) {
