@@ -1023,7 +1023,15 @@ async function handleFiles(list, mode, sample = null) { // mode : 'char' (nouvea
       const slash = sample.value === 'knight' ? fresh.findIndex((clip) => clip.name === 'Standing Slash') : -1;
       if (slash > 0) fresh.unshift(fresh.splice(slash, 1)[0]);
       await renderNew(THREE, fresh.slice(0, 1));
-      if (fresh.length > 1) await renderNew(THREE, fresh.slice(1), false);
+      if (fresh.length > 1) {
+        const remaining = fresh.slice(1);
+        if (sample.value === 'knight') {
+          // Keep the vetted Standing Slash framing. The other clips include rolls and falls that spread wider.
+          R3.fitBundled = true;
+          fitBundledCamera(THREE, remaining);
+        }
+        await renderNew(THREE, remaining, false);
+      }
     } else await renderNew(THREE, fresh);
     const legs = ch && !sample ? await giveLegs(THREE) : [];
     if (sample) sampleState.textContent = ` · ${sample.textContent} 열림 (${fresh.length}개 동작)`;
