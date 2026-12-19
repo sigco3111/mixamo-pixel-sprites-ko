@@ -76,6 +76,15 @@ section.byo { display: grid; gap: 14px; }
 .byo .cap { max-width: 72ch; }
 .drop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px 28px; padding: 18px; border: 1px dashed var(--line2); background: var(--panel); transition: border-color 0.12s, background-color 0.12s; }
 @media (max-width: 760px) { .drop { grid-template-columns: minmax(0, 1fr); } }
+.samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; }
+.samples label { font-size: 14px; font-weight: 600; }
+.samples select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line2); padding: 6px 10px; min-height: 34px; max-width: 100%; }
+.samples :is(select, button):focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.samples button:disabled, .samples select:disabled { opacity: 0.55; }
+.samples .fine { margin: 0; }
+.samples .fine a { color: var(--cyan); }
+@media (max-width: 560px) { .samples .fine { flex-basis: 100%; } }
+@media (pointer: coarse) { .samples select { min-height: 44px; } }
 .drop.over { border-color: var(--cyan); border-style: solid; background: var(--drop); }
 .drop-main { display: grid; gap: 12px; align-content: start; }
 .drop-title { margin: 0; font: 400 14px/1.35 var(--f-pix); letter-spacing: 0.03em; }
@@ -138,6 +147,41 @@ label.chk:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
     </ul>
   </header>
 
+  <div class="samples" aria-label="내장 캐릭터 샘플">
+    <label for="samplePick">내장 샘플</label>
+    <select id="samplePick" aria-describedby="sampleCredit">
+      <optgroup label="사람·판타지">
+        <option value="knight" data-file="sample-knight.glb" data-source="https://quaternius.com/packs/knightcharacter.html" data-pack="Animated Knight Pack">은빛 기사</option>
+        <option value="woman" data-file="sample-woman.glb" data-source="https://quaternius.com/packs/animatedwoman.html" data-pack="Animated Woman Pack">모험가</option>
+        <option value="wizard" data-file="sample-wizard.glb" data-source="https://quaternius.com/packs/rpgcharacters.html" data-pack="RPG Character Pack">마법사</option>
+      </optgroup>
+      <optgroup label="로봇·우주">
+        <option value="robot" data-file="sample-robot.glb" data-source="https://quaternius.com/packs/animatedrobot.html" data-pack="Animated Robot Pack">로봇</option>
+        <option value="mech" data-file="sample-mech.glb" data-source="https://quaternius.com/packs/animatedmech.html" data-pack="Animated Mech Pack">메카 리라</option>
+        <option value="alien" data-file="sample-alien.glb" data-source="https://quaternius.com/packs/animatedalien.html" data-pack="Animated Alien Pack">외계인</option>
+      </optgroup>
+      <optgroup label="몬스터">
+        <option value="dragon" data-file="sample-dragon.glb" data-source="https://quaternius.com/packs/animatedmonster.html" data-pack="Animated Monster Pack">용</option>
+        <option value="slime" data-file="sample-slime.glb" data-source="https://quaternius.com/packs/animatedmonster.html" data-pack="Animated Monster Pack">슬라임</option>
+        <option value="skeleton" data-file="sample-skeleton.glb" data-source="https://quaternius.com/packs/animatedmonster.html" data-pack="Animated Monster Pack">해골</option>
+        <option value="mushroom" data-file="sample-mushroom.glb" data-source="https://quaternius.com/packs/cutemonsters.html" data-pack="Cute Animated Monsters Pack">버섯 몬스터</option>
+      </optgroup>
+      <optgroup label="동물">
+        <option value="horse" data-file="sample-horse.glb" data-source="https://quaternius.com/packs/farmanimal.html" data-pack="Farm Animal Pack">말</option>
+        <option value="pug" data-file="sample-pug.glb" data-source="https://quaternius.com/packs/farmanimal.html" data-pack="Farm Animal Pack">퍼그</option>
+        <option value="penguin" data-file="sample-penguin.glb" data-source="https://quaternius.com/packs/cutemonsters.html" data-pack="Cute Animated Monsters Pack">펭귄</option>
+        <option value="bee" data-file="sample-bee.glb" data-source="https://quaternius.com/packs/cutemonsters.html" data-pack="Cute Animated Monsters Pack">벌</option>
+      </optgroup>
+      <optgroup label="바다·공룡">
+        <option value="dolphin" data-file="sample-dolphin.glb" data-source="https://quaternius.com/packs/animatedfish.html" data-pack="Animated Fish Pack">돌고래</option>
+        <option value="shark" data-file="sample-shark.glb" data-source="https://quaternius.com/packs/animatedfish.html" data-pack="Animated Fish Pack">상어</option>
+        <option value="trex" data-file="sample-trex.glb" data-source="https://quaternius.com/packs/animateddinosaurs.html" data-pack="Animated Dinosaur Pack">티라노사우루스</option>
+        <option value="triceratops" data-file="sample-triceratops.glb" data-source="https://quaternius.com/packs/animateddinosaurs.html" data-pack="Animated Dinosaur Pack">트리케라톱스</option>
+      </optgroup>
+    </select>
+    <button type="button" class="primary" id="sampleOpen">샘플 열기</button>
+    <p id="sampleCredit" class="fine" aria-live="polite"><a id="sampleSource" href="https://quaternius.com/packs/knightcharacter.html" title="Animated Knight Pack">Quaternius</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a><span id="sampleState"></span></p>
+  </div>
   <div class="stage">
     <div class="screen"><canvas id="game" tabindex="0" aria-label="빈 미리보기: 여기에 캐릭터가 나타납니다"></canvas>
       <div class="empty" id="stageEmpty"><p class="big">여기에 캐릭터가 나타납니다</p><label class="btn primary" for="fChar">캐릭터 선택</label><p class="fine">또는 이 페이지 어디에나 .fbx나 .glb 파일을 끌어다 놓으세요.</p></div>
@@ -401,7 +445,7 @@ function facingYaw(THREE, l, r) {
   if (L.lengthSq() < 1e-12) return 0;
   const f = L.cross(new THREE.Vector3(0, 1, 0)); return Math.atan2(f.x, f.z);
 }
-async function parseFile(file) {
+async function parseFile(file, keepNames = false) {
   const { THREE, FBXLoader, GLTFLoader } = await engine();
   const buf = await file.arrayBuffer(), ext = file.name.split('.').pop().toLowerCase(), base = file.name.replace(/\.[^.]+$/, '');
   let root, clips;
@@ -409,7 +453,7 @@ async function parseFile(file) {
   else { root = new FBXLoader().parse(buf, ''); clips = root.animations; }
   let skinned = false; root.traverse((o) => { if (o.isSkinnedMesh) skinned = true; });
   clips = (clips || []).filter((c) => c.tracks.length);
-  clips.forEach((c, i) => { c.name = niceName(c.name, base, i, clips.length); if (!(c.duration > 0)) c.resetDuration(); });
+  clips.forEach((c, i) => { if (!keepNames) c.name = niceName(c.name, base, i, clips.length); if (!(c.duration > 0)) c.resetDuration(); });
   root.updateMatrixWorld(true);
   const { bones, restW, restL, restP } = restOf(THREE, root, (o) => o.isBone, boneKey);
   const hips = bones.hips, src = hips && hips.parent ? { root, bones, restW, restL, restP, hips, yaw: facingYaw(THREE, bones.leftupleg, bones.rightupleg), pq: hips.parent.getWorldQuaternion(new THREE.Quaternion()), pm: hips.parent.matrixWorld.clone(), restY: hips.getWorldPosition(new THREE.Vector3()).y } : null;
@@ -431,7 +475,7 @@ async function texturesReady(model) {
   for (const m of mats) if (!ok(m.map)) { m.map = null; m.alphaTest = 0; m.needsUpdate = true; }
 }
 const ORIG = new WeakMap(); // each mesh's own material, for the 3D download (kept out of userData, which the exporter writes into the file)
-async function setCharacter(pc) {
+async function setCharacter(pc, fitBundled = false) {
   const { THREE } = await engine();
   if (!R3.renderer) {
     let r;
@@ -466,7 +510,7 @@ async function setCharacter(pc) {
     order.push({ bone: o, key: boneKey(o.name), pi: idx.has(o.parent) ? idx.get(o.parent) : -1, parentW: o.parent.getWorldQuaternion(new THREE.Quaternion()), restW: o.getWorldQuaternion(new THREE.Quaternion()), restL: o.quaternion.clone(), restP: o.getWorldPosition(new THREE.Vector3()) }); });
   const orderBy = {}; for (const o of order) orderBy[o.key] = o;
   Object.assign(R3, {
-    pivot, model, bones, hips, order, orderBy, H: Hm, ppu, mixer: new THREE.AnimationMixer(model), action: null,
+    pivot, model, bones, hips, order, orderBy, H: Hm, ppu, fitBundled, mixer: new THREE.AnimationMixer(model), action: null,
     hipQ: hips && hips.parent ? hips.parent.getWorldQuaternion(new THREE.Quaternion()) : null, hipM: hips && hips.parent ? hips.parent.matrixWorld.clone() : null,
     hipY: hips ? hips.getWorldPosition(new THREE.Vector3()).y : 0,
     feet: feet.length === 2 ? feet : ['leftfoot', 'rightfoot'].map((k) => bones[k]).filter(Boolean),
@@ -636,7 +680,7 @@ function moveClip(THREE, id) {
 const _hp = { v: null };
 function fitPose(THREE) { // a sprite jumps in place: the game moves it through the air
   R3.pivot.position.y = 0; R3.pivot.updateMatrixWorld(true);
-  if (!R3.hips) return;
+  if (R3.fitBundled || !R3.hips) return;
   const rise = R3.hips.getWorldPosition(_hp.v || (_hp.v = new THREE.Vector3())).y - R3.hipY, allow = (TOP - 4) / (R3.ppu * Math.cos(TILT));
   if (rise > allow) { R3.pivot.position.y = allow - rise; R3.pivot.updateMatrixWorld(true); }
 }
@@ -675,6 +719,36 @@ function analyze(THREE, clip) {
   const times = [], fps = frames > 1 ? (loop || cut ? frames / span : (frames - 1) / span) : 1;
   for (let i = 0; i < frames; i++) times.push(frames === 1 ? 0 : loop || cut ? (i * span) / frames : Math.min(dur - 1e-4, (i * span) / (frames - 1)));
   return { loop: loop || cut, once, frames, fps, times, speed: !once && speed >= 0.45 ? speed : 0, cut: cut ? [span, dur] : null };
+}
+// A wide animal, wings or a low stance can overflow a camera sized from height alone.
+// Fit one stable camera to the full set of bundled poses, not a new zoom on every frame.
+function fitBundledCamera(THREE, clips) {
+  const box = new THREE.Box3(), sin = Math.sin(TILT), cos = Math.cos(TILT);
+  let lo = Infinity, hi = -Infinity, radius = 0;
+  R3.pivot.rotation.y = 0; R3.pivot.position.y = 0; R3.pivot.updateMatrixWorld(true);
+  for (const clip of clips) {
+    const info = analyze(THREE, clip);
+    for (const t of info.times) {
+      poseAt(THREE, clip, t);
+      box.setFromObject(R3.model, true);
+      const rad = Math.hypot(Math.max(Math.abs(box.min.x), Math.abs(box.max.x)), Math.max(Math.abs(box.min.z), Math.abs(box.max.z)));
+      radius = Math.max(radius, rad);
+      lo = Math.min(lo, box.min.y * cos - rad * sin);
+      hi = Math.max(hi, box.max.y * cos + rad * sin);
+    }
+  }
+  if (!(hi > lo) || !(radius > 0)) return;
+  const inset = 4, half = FR / 2;
+  const ppu = R3.ppu = Math.min(R3.ppu, (half - inset) / radius, (FR - inset * 2) / (hi - lo));
+  const origin = Math.min(FR - inset + lo * ppu, Math.max(FOOT, inset + hi * ppu));
+  const cam = R3.cam;
+  cam.left = -half / ppu; cam.right = half / ppu;
+  cam.top = origin / ppu; cam.bottom = (origin - FR) / ppu;
+  const range = Math.max(radius, Math.abs(lo), Math.abs(hi)) * 2;
+  const d = Math.max(cam.position.length(), range * 2);
+  cam.position.set(0, Math.sin(TILT) * d, Math.cos(TILT) * d);
+  cam.near = Math.max(0.00001, d - range); cam.far = d + range;
+  cam.updateProjectionMatrix();
 }
 function shrink(buf) {
   const o = new Uint8ClampedArray(FR * FR * 4);
@@ -822,13 +896,13 @@ const clipOf = () => YOU.clips.find((c) => 'you/' + c.id === cur);
 document.getElementById('dlPng').onclick = async () => { const c = clipOf(); if (!c || !DL) return; dlMsg.textContent = '스프라이트 시트 준비 중…'; await saveFile(fileBase(c) + '.png', sheetBlob(c)); };
 document.getElementById('dlZip').onclick = async (ev) => {
   const c = clipOf(); if (!c || !DL || busy) return;
-  const btn = ev.currentTarget; btn.disabled = true; dlMsg.textContent = '3D 파일 생성 중…';
+  const btn = ev.currentTarget; busy = true; lock(true); packCount(); btn.disabled = true; dlMsg.textContent = '3D 파일 생성 중…';
   try {
     const base = fileBase(c), glb = await exportGLB(c.clip && c.clip.tracks.length ? [c.clip] : []), png = sheetBytes(c);
-    const meta = { character: YOU.name, action: c.name, frame: FR, directions: DIRN, layout: 'one row per direction (top to bottom as listed), one column per frame', frames: c.info.frames, fps: +c.info.fps.toFixed(3), loop: c.info.loop, foot: FOOT, model: base + '.glb (in place: travel is taken out of the hips)' };
+    const meta = { character: YOU.name, action: c.name, frame: FR, directions: DIRN, layout: 'one row per direction (top to bottom as listed), one column per frame', frames: c.info.frames, fps: +c.info.fps.toFixed(3), loop: c.info.loop, foot: FOOT, model: base + (YOU.sample ? '.glb (bundled sample with original animation tracks)' : '.glb (in place: travel is taken out of the hips)') };
     await saveFile(base + '.zip', zip([{ name: base + '.glb', data: glb }, { name: base + '-sprites.png', data: png }, { name: base + '-sprites.json', data: new TextEncoder().encode(JSON.stringify(meta, null, 2)) }]));
   } catch (e) { dlMsg.textContent = `3D 파일을 만들지 못했습니다 (${e.message || e}).`; }
-  finally { btn.disabled = false; }
+  finally { busy = false; lock(false); packCount(); btn.disabled = false; }
 };
 // a pack: every move you tick, in one .zip to take to other games
 const packBox = document.getElementById('pack'), packList = document.getElementById('packList'), packMsg = document.getElementById('packMsg'), packGo = document.getElementById('packGo');
@@ -852,15 +926,15 @@ document.getElementById('packAll').onclick = () => { for (const c of YOU.clips) 
 document.getElementById('packNone').onclick = () => { YOU.pick.clear(); renderPack(); };
 packGo.onclick = async () => {
   const list = YOU.clips.filter((c) => YOU.pick.has(c.id)); if (!list.length || !DL || busy) return;
-  packGo.disabled = true; packMsg.textContent = `묶음 생성 중: 동작 ${list.length}개가 포함된 3D 모델 및 스프라이트 시트 ${list.length}개…`;
+  busy = true; lock(true); packCount(); packMsg.textContent = `묶음 생성 중: 동작 ${list.length}개가 포함된 3D 모델 및 스프라이트 시트 ${list.length}개…`;
   try {
     const base = safe(YOU.name), seen = new Set(), files = [];
     const uniq = (n) => { let k = n, i = 2; while (seen.has(k.toLowerCase())) k = `${n} ${i++}`; seen.add(k.toLowerCase()); return k; };
     const items = list.map((c) => ({ c, name: uniq(c.name) }));
     const anims = items.filter((it) => it.c.clip && it.c.clip.tracks.length).map((it) => { const k = it.c.clip.clone(); k.name = it.name; return k; });
     files.push({ name: `${base}/${base}.glb`, data: await exportGLB(anims) });
-    const manifest = { character: YOU.name, model: `${base}.glb`, modelNote: 'One skinned character with every action below as a named animation. Actions play in place: travel is taken out of the hips.',
-      frame: FR, foot: FOOT, directions: DIRN, layout: `Each sheet has one row per direction (top to bottom as listed) and one column per frame. Frames are ${FR}x${FR} px; the feet touch the ground at y = foot.`, actions: [] };
+    const manifest = { character: YOU.name, model: `${base}.glb`, modelNote: YOU.sample ? 'Bundled sample with every action below as an animation; original tracks are kept.' : 'One skinned character with every action below as a named animation. Actions play in place: travel is taken out of the hips.',
+      frame: FR, foot: FOOT, directions: DIRN, layout: `Each sheet has one row per direction (top to bottom as listed) and one column per frame. Frames are ${FR}x${FR} px; ${YOU.sample ? 'foot is the placement pivot' : 'the feet touch the ground at y = foot'}.`, actions: [] };
     for (const it of items) {
       const sheet = `sprites/${safe(it.name)}.png`;
       files.push({ name: `${base}/${sheet}`, data: sheetBytes(it.c) });
@@ -869,12 +943,23 @@ packGo.onclick = async () => {
     files.push({ name: `${base}/${base}-sprites.json`, data: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) });
     await saveFile(`${base}-pack.zip`, zip(files), packMsg);
   } catch (e) { packMsg.textContent = `묶음을 만들지 못했습니다 (${e.message || e}).`; }
-  finally { packCount(); }
+  finally { busy = false; lock(false); packCount(); }
 };
 // ---------- interface ----------
 const msg = document.getElementById('msg'), meter = document.getElementById('meter'), bar = document.getElementById('meterBar'), drop = document.getElementById('drop');
 const fChar = document.getElementById('fChar'), fAnim = document.getElementById('fAnim');
-function lock(on) { for (const f of [fChar, fAnim]) { f.disabled = on; f.parentElement.classList.toggle('off', on); } }
+const samplePick = document.getElementById('samplePick'), sampleOpen = document.getElementById('sampleOpen');
+const sampleSource = document.getElementById('sampleSource'), sampleState = document.getElementById('sampleState');
+function lock(on) {
+  for (const f of [fChar, fAnim]) { f.disabled = on; f.parentElement.classList.toggle('off', on); }
+  samplePick.disabled = on; sampleOpen.disabled = on;
+}
+samplePick.onchange = () => {
+  const chosen = samplePick.selectedOptions[0];
+  sampleSource.href = chosen.dataset.source; sampleSource.title = chosen.dataset.pack;
+  sampleState.textContent = '';
+};
+sampleOpen.onclick = () => handleFiles([], 'char', samplePick.selectedOptions[0]);
 const stageMeter = document.getElementById('stageMeter'), stageMeterBar = document.getElementById('stageMeterBar');
 function say(text, err) { msg.hidden = !text; msg.textContent = text || ''; msg.className = err ? 'err' : ''; if (busy && text && YOU.ready) stageCap.textContent = text; }
 function prog(v) {
@@ -898,41 +983,60 @@ async function giveLegs(THREE) {
   if (keep) show(keep);
   return ids.map(moveLabel);
 }
-async function handleFiles(list, mode) { // mode : 'char' (nouveau perso), 'anim' (ajouter), 'drop' (devine)
+async function handleFiles(list, mode, sample = null) { // mode : 'char' (nouveau perso), 'anim' (ajouter), 'drop' (devine)
   if (busy) return;
   const files = [...list].filter((f) => /\.(fbx|glb)$/i.test(f.name));
-  if (!files.length) { say(`.fbx 또는 .glb 파일을 선택하세요. Mixamo에서는 FBX Binary 형식으로 내려받으세요.`, true); return; }
+  if (!sample && !files.length) { say(`.fbx 또는 .glb 파일을 선택하세요. Mixamo에서는 FBX Binary 형식으로 내려받으세요.`, true); return; }
   busy = true; lock(true); prog(0);
   const errors = [];
   try {
+    if (sample) {
+      sampleState.textContent = ' · 불러오는 중…';
+      say(`${sample.textContent} 샘플 불러오는 중…`);
+      const res = await fetch(new URL(sample.dataset.file, document.baseURI));
+      if (!res.ok) throw new Error('샘플 파일을 받지 못했습니다. 잠시 후 다시 시도하세요.');
+      files.push(new File([await res.arrayBuffer()], sample.dataset.file, { type: 'model/gltf-binary' }));
+    }
     say('3D 렌더러 불러오는 중…');
     const { THREE } = await engine();
     const parsed = [];
-    for (const f of files) { say(`${f.name} 읽는 중…`); await tick(); try { parsed.push(await parseFile(f)); } catch (e) { errors.push(readable(e, f.name)); } }
+    for (const f of files) { say(`${f.name} 읽는 중…`); await tick(); try { parsed.push(await parseFile(f, !!sample)); } catch (e) { errors.push(readable(e, f.name)); } }
     let ch = null;
     if (mode === 'char' || !R3.model) {
       ch = parsed.find((p) => p.skinned);
       if (!ch) throw new Error(parsed.length ? `${parsed[0].name}에 뼈대를 가진 캐릭터가 없습니다. Mixamo에서 With Skin 옵션으로 받은 캐릭터를 선택하세요.` : errors.join(' '));
-      clearYou(); await setCharacter(ch); YOU.name = ch.name.replace(/_+/g, ' ').trim();
+      clearYou(); await setCharacter(ch, !!sample && sample.value !== 'knight'); YOU.name = ch.name.replace(/_+/g, ' ').trim(); YOU.sample = !!sample;
       say('텍스처 불러오는 중…'); await texturesReady(R3.model);
     }
     const fresh = [];
     for (const p of parsed) for (const c of p.clips) {
       if (YOU.clips.length + fresh.length >= MAX_CLIPS) { errors.push(`처음 ${MAX_CLIPS}개 동작까지만 불러왔습니다.`); break; }
-      try { fresh.push(retarget(THREE, c, p === ch ? null : p.src)); } catch (e) { errors.push(e.message); }
+      try {
+        // Bundled GLBs were checked with their own rigs. Keep non-hip tracks and original names for these models.
+        fresh.push(sample ? c : retarget(THREE, c, p === ch ? null : p.src));
+      } catch (e) { errors.push(e.message); }
     }
     if (ch && !fresh.length) fresh.push(new THREE.AnimationClip('Pose', 0, []));
     if (!fresh.length) throw new Error(errors.length ? errors.join(' ') : '선택한 파일에 애니메이션이 없습니다.');
-    await renderNew(THREE, fresh);
-    const legs = ch ? await giveLegs(THREE) : [];
+    if (sample) {
+      if (R3.fitBundled) fitBundledCamera(THREE, fresh);
+      const slash = sample.value === 'knight' ? fresh.findIndex((clip) => clip.name === 'Standing Slash') : -1;
+      if (slash > 0) fresh.unshift(fresh.splice(slash, 1)[0]);
+      await renderNew(THREE, fresh.slice(0, 1));
+      if (fresh.length > 1) await renderNew(THREE, fresh.slice(1), false);
+    } else await renderNew(THREE, fresh);
+    const legs = ch && !sample ? await giveLegs(THREE) : [];
+    if (sample) sampleState.textContent = ` · ${sample.textContent} 열림 (${fresh.length}개 동작)`;
+    else if (ch) sampleState.textContent = '';
     say(`${YOU.name} 캐릭터를 불러왔습니다` + (legs.length ? `. 이동용으로 라이브러리에서 ${legs.join('·')} 동작을 추가했습니다` : '') + '. 아래에서 동작을 골라 재생할 수 있습니다.' + (errors.length ? ' 건너뛴 항목: ' + errors.join(' ') : ''), errors.length > 0);
   } catch (e) {
+    if (sample) sampleState.textContent = ' · 샘플을 열지 못했습니다. 다시 시도하세요.';
     say(readable(e), true);
   } finally {
     busy = false; lock(false); prog(null); fChar.value = ''; fAnim.value = ''; renderLib();
   }
 }
-async function renderNew(THREE, fresh) {
+async function renderNew(THREE, fresh, activate = true) {
   const added = [], of = fresh.length > 1 ? (i) => ` (${i + 1}/${fresh.length})` : () => '';
   for (let i = 0; i < fresh.length; i++) {
     const clip = fresh[i], info = analyze(THREE, clip);
@@ -944,7 +1048,7 @@ async function renderNew(THREE, fresh) {
   }
   YOU.clips.push(...added); for (const c of added) YOU.pick.add(c.id);
   pickRoles(); YOU.ready = true;
-  renderTabs(); stageLive(true); show('you/' + added[0].id);
+  renderTabs(); stageLive(true); show(activate ? 'you/' + added[0].id : cur, activate);
   summary(); renderLib();
 }
 const libBox = document.getElementById('lib'), libTabs = document.getElementById('libTabs'), gallery = document.getElementById('gallery'), learnGroup = document.getElementById('learnGroup'), prevMsg = document.getElementById('prevMsg');

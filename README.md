@@ -4,16 +4,56 @@
 
 FBX 또는 GLB의 3D 캐릭터와 애니메이션을 게임에 쓸 **8방향 픽셀 스프라이트 시트**로 변환하는 웹 도구입니다. 캐릭터를 넣고 애니메이션을 고르면 한 동작을 여덟 방향으로 미리 볼 수 있습니다. 결과는 투명 PNG로 저장하거나 3D 모델과 함께 ZIP으로 내려받습니다. 모델과 애니메이션은 브라우저에서 처리하며 서버에 올리지 않습니다.
 
-![한국어판 데스크톱: 샘플 캐릭터를 불러와 달 표면에서 재생 중인 화면](preview-ko.png)
+![한국어판 실행 화면: 내장 은빛 기사의 제자리 베기, 11프레임 × 8방향](preview-sample-knight.png)
+
+## 파일 없이 시작: 내장 캐릭터 18종
+
+상단의 **내장 샘플**에서 캐릭터를 고르고 **샘플 열기**를 누르면 됩니다. 기본 선택인 은빛 기사는 버튼만 누르면 열립니다. **스프라이트 시트** 화면에서 동작과 방향을 바꾸고 PNG 또는 ZIP으로 저장할 수 있습니다. 모델은 열 때 하나씩 내려받습니다.
+
+모든 샘플의 모델과 원본 동작은 Quaternius의 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 자료입니다. 기사에는 검과 투구, 은색 재질을 적용했고 원본 동작 12개에 **제자리 베기(Standing Slash)**를 추가했습니다. 다른 샘플은 빠르게 열어볼 수 있도록 원본 동작 중 1~4개를 골라 넣었습니다. 동작의 원래 이름과 GLB 트랙은 그대로 유지합니다.
+
+| 분류 | 내장 샘플 | 원본 팩 | 동작 수 |
+| --- | --- | --- | ---: |
+| 사람·판타지 | [은빛 기사](sample-knight.glb) | [Animated Knight Pack](https://quaternius.com/packs/knightcharacter.html) | 13 |
+| 사람·판타지 | [모험가](sample-woman.glb) | [Animated Woman Pack](https://quaternius.com/packs/animatedwoman.html) | 4 |
+| 사람·판타지 | [마법사](sample-wizard.glb) | [RPG Character Pack](https://quaternius.com/packs/rpgcharacters.html) | 4 |
+| 로봇·우주 | [로봇](sample-robot.glb) | [Animated Robot Pack](https://quaternius.com/packs/animatedrobot.html) | 4 |
+| 로봇·우주 | [메카 리라](sample-mech.glb) | [Animated Mech Pack](https://quaternius.com/packs/animatedmech.html) | 4 |
+| 로봇·우주 | [외계인](sample-alien.glb) | [Animated Alien Pack](https://quaternius.com/packs/animatedalien.html) | 4 |
+| 몬스터 | [용](sample-dragon.glb) | [Animated Monster Pack](https://quaternius.com/packs/animatedmonster.html) | 3 |
+| 몬스터 | [슬라임](sample-slime.glb) | [Animated Monster Pack](https://quaternius.com/packs/animatedmonster.html) | 3 |
+| 몬스터 | [해골](sample-skeleton.glb) | [Animated Monster Pack](https://quaternius.com/packs/animatedmonster.html) | 3 |
+| 몬스터 | [버섯 몬스터](sample-mushroom.glb) | [Cute Animated Monsters Pack](https://quaternius.com/packs/cutemonsters.html) | 3 |
+| 동물 | [말](sample-horse.glb) | [Farm Animal Pack](https://quaternius.com/packs/farmanimal.html) | 4 |
+| 동물 | [퍼그](sample-pug.glb) | [Farm Animal Pack](https://quaternius.com/packs/farmanimal.html) | 4 |
+| 동물 | [펭귄](sample-penguin.glb) | [Cute Animated Monsters Pack](https://quaternius.com/packs/cutemonsters.html) | 3 |
+| 동물 | [벌](sample-bee.glb) | [Cute Animated Monsters Pack](https://quaternius.com/packs/cutemonsters.html) | 2 |
+| 바다·공룡 | [돌고래](sample-dolphin.glb) | [Animated Fish Pack](https://quaternius.com/packs/animatedfish.html) | 1 |
+| 바다·공룡 | [상어](sample-shark.glb) | [Animated Fish Pack](https://quaternius.com/packs/animatedfish.html) | 1 |
+| 바다·공룡 | [티라노사우루스](sample-trex.glb) | [Animated Dinosaur Pack](https://quaternius.com/packs/animateddinosaurs.html) | 4 |
+| 바다·공룡 | [트리케라톱스](sample-triceratops.glb) | [Animated Dinosaur Pack](https://quaternius.com/packs/animateddinosaurs.html) | 4 |
+
+동작은 총 68개입니다. 기사 외 GLB 변환 원본은 [codepawl/quaternius-glb](https://huggingface.co/datasets/codepawl/quaternius-glb/tree/9e12c244ad281d644b94e01f23c07bc0f4b46709)에 있습니다. 변환본에서 불필요한 동작 데이터를 제거했습니다. 각 모델의 원작과 라이선스는 앱의 샘플 선택기에서도 확인할 수 있습니다.
 
 <details>
-<summary>모바일 화면과 스프라이트 시트 보기</summary>
+<summary>내장 샘플 추가 화면: 용과 390px 너비에서의 기사</summary>
+
+![내장 용이 비행 동작을 재생하는 한국어판 데스크톱 화면](preview-sample-dragon.png)
+
+<img src="preview-sample-knight-mobile.png" alt="390px 모바일 너비에서 은빛 기사, 샘플 열기 버튼과 터치 이동 안내" width="320">
+
+</details>
+
+<details>
+<summary>기존 여우 가져오기 화면과 원작 스프라이트 시트 보기</summary>
+
+![파일 가져오기로 Khronos Fox를 연 화면](preview-ko.png)
 
 <img src="preview-mobile-ko.png" alt="모바일 한국어 UI와 터치 조작 안내" width="320">
 
 ![원작 자료: 달리기 스프라이트 시트 8방향 예시](docs/sheet-running.png)
 
-위 시트 예시는 원작 자료입니다. 한국어판 실행 화면의 여우는 [Khronos Fox 샘플](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox)입니다. PixelMannen의 모델(CC0), tomkranis의 리그와 애니메이션(CC BY 4.0), AsoboStudio와 scurest의 glTF 변환(CC BY 4.0)을 사용해 픽셀 미리보기를 만들었습니다. 샘플 모델 파일은 이 저장소에 포함하지 않습니다.
+위 시트 예시는 원작 자료입니다. 한국어판 실행 화면의 여우는 [Khronos Fox 샘플](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox)입니다. PixelMannen의 모델(CC0), tomkranis의 리그와 애니메이션(CC BY 4.0), AsoboStudio와 scurest의 glTF 변환(CC BY 4.0)을 사용해 픽셀 미리보기를 만들었습니다. 이 여우 모델 파일은 저장소에 포함하지 않습니다.
 
 </details>
 
@@ -52,7 +92,7 @@ FBX 또는 GLB의 3D 캐릭터와 애니메이션을 게임에 쓸 **8방향 픽
 | 단일 동작 ZIP | GLB 모델, PNG, 프레임 수·방향·FPS를 담은 JSON |
 | 동작 묶음 ZIP | 선택한 클립이 이름을 유지하는 GLB 1개, 동작별 PNG, 동작 목록 JSON |
 
-한국어 이름은 화면에만 표시합니다. 원본 파일에서 가져온 동작 이름은 그대로 보이며, 라이브러리 내부 ID, GLB의 원래 클립 이름, 파일명 생성 방식, JSON 키와 방향 코드는 유지했습니다.
+한국어 이름은 화면에만 표시합니다. 원본 파일에서 가져온 동작 이름은 그대로 보이며, 라이브러리 내부 ID, 내장 샘플 GLB의 원래 클립 이름과 내보내기 파일명 생성 방식, JSON 키와 방향 코드는 유지했습니다.
 
 ## 기술 상세
 
@@ -70,11 +110,13 @@ FBX 또는 GLB의 3D 캐릭터와 애니메이션을 게임에 쓸 **8방향 픽
 python3 -m http.server 8000
 ```
 
-브라우저에서 `http://localhost:8000/`을 열고 위 방법으로 캐릭터를 넣습니다. 앱은 `index.html` 하나에 있으며, `docs/`에는 원작 예시 이미지가 있고, `README.en.md`에는 원작 설명이 있습니다. GitHub Pages에서는 `main` 브랜치의 루트에서 제공합니다.
+브라우저에서 `http://localhost:8000/`을 열고 위 방법으로 캐릭터를 넣습니다. 앱 코드는 `index.html` 하나에 있고, 내장 모델은 `sample-*.glb`이며, `docs/`에는 원작 예시 이미지가 있고, `README.en.md`에는 원작 설명이 있습니다. GitHub Pages에서는 `main` 브랜치의 루트에서 제공합니다.
 
 ## 확인한 범위와 알려진 제한
 
 - Fox 샘플로 파일 가져오기, 8방향 시트, 방향 전환, PNG·단일 ZIP·묶음 ZIP, 한국어 오류 메시지, 390px 모바일 터치 조작을 확인했습니다. Fox의 `Survey`는 방향당 34프레임으로 `4352 × 1024` 투명 시트를 생성했습니다.
+- 내장 샘플 18종의 기본 동작에서 여덟 방향 모두에 애니메이션이 있는 투명 PNG를 확인했습니다. 기사·로봇·용·돌고래는 390px 터치 화면에서도 열기·이동·PNG 저장을 확인했습니다. 실제 iPhone의 Safari는 별도로 확인하지 않았습니다.
+- 일부 내장 샘플의 원본 뼈대는 라이브러리 동작과 호환되지 않습니다. 샘플 자체의 동작은 원본 뼈대에서 재생합니다. 폭이 넓거나 낮은 샘플은 전체 동작이 프레임에 들어오도록 구도를 맞춥니다.
 - 모든 뼈대·재질과 342개 동작 각각의 리타게팅까지 확인한 것은 아닙니다. 별도 장비 결합, 특정 동작의 발 고정이나 64px 축소 품질이 필요하면 실제 게임에서 쓸 모델로 따로 검사하세요.
 
 ## 원작 및 라이선스
@@ -82,4 +124,4 @@ python3 -m http.server 8000
 - 코드: [VOIDMONKX](https://github.com/Toltecs101/mixamo-pixel-sprites), MIT. 원본 저작권 고지와 [LICENSE](LICENSE)를 유지합니다.
 - 동작: [Mesh2Motion](https://github.com/scottpetrovic/mesh2motion-app)(Quaternius 외), [KayKit Character Animations](https://kaylousberg.itch.io/kaykit-character-animations)(Kay Lousberg), CC0 1.0.
 - [Three.js](https://threejs.org/): MIT. Silkscreen, Barlow, Barlow Condensed, Noto Sans KR: SIL Open Font License.
-- 앱에는 캐릭터 파일이 포함되지 않습니다. Mixamo에서 가져온 캐릭터는 Adobe의 Mixamo 이용 조건을 따릅니다.
+- 내장 캐릭터 18종: [Quaternius](https://quaternius.com/), CC0 1.0. 개별 원본은 위 표에 있습니다. 별도로 Mixamo에서 가져온 캐릭터는 Adobe의 Mixamo 이용 조건을 따릅니다.
