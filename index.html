@@ -123,7 +123,12 @@ button.card span { text-align: center; min-width: 0; }
 @media (pointer: coarse) { button, label.btn { min-height: 44px; } label.btn { display: inline-flex; align-items: center; } }
 button.card small { font: 400 9px/1 var(--f-pix); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
 button.card[aria-pressed="true"] { border-color: var(--cyan); }
-button.card[aria-pressed="true"] span::before { content: "\2713  "; color: var(--cyan); }
+button.card[aria-pressed="true"] > span::before { content: "\2713  "; color: var(--cyan); }
+button.card .compat { font: 500 12px/1.35 var(--f-cond); letter-spacing: 0; text-transform: none; color: var(--cyan); }
+button.card[data-unsupported] { opacity: 1; }
+button.card[data-unsupported] canvas { opacity: .4; }
+button.card[data-unsupported] .compat, button.card[data-preview-error] .compat { color: #f0b684; }
+#sheetResult { margin: 4px 0 10px; overflow-wrap: anywhere; }
 .packlist { display: flex; flex-wrap: wrap; gap: 6px; }
 label.chk { display: inline-flex; gap: 7px; align-items: center; font: 600 14px/1 var(--f-cond); letter-spacing: 0.01em; text-transform: uppercase; color: var(--dim); background: var(--panel); border: 1px solid var(--line); padding: 7px 10px; border-radius: 3px; cursor: pointer; }
 label.chk input { margin: 0; accent-color: var(--cyan); }
@@ -215,7 +220,7 @@ label.chk:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
     <div class="youinfo" id="youInfo" hidden></div>
     <div class="lib" id="lib" hidden>
       <h3>라이브러리 동작 추가</h3>
-      <p class="fine">CC0 동작 342개를 제공합니다. 카드에서 내 캐릭터의 동작을 픽셀 스프라이트로 미리 봅니다. 카드를 누르면 해당 동작을 8방향으로 만들어 위에서 재생합니다.</p>
+      <p class="fine">CC0 동작 342개를 제공합니다. 현재 캐릭터에 적용할 수 있는 동작을 카드에서 확인하세요. 카드를 누르면 8방향 시트를 만들고 바로 엽니다. 무기 등 소품은 동작과 함께 추가되지 않습니다.</p>
       <div class="tabs" id="libTabs"></div>
       <div class="libhead"><button id="learnGroup" type="button">이 분류의 동작 모두 추가</button><p class="fine" id="prevMsg" role="status"></p></div>
       <div class="gallery" id="gallery"></div>
@@ -231,6 +236,7 @@ label.chk:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
   <section class="sheets" id="sheetsSec" aria-labelledby="sh" hidden>
     <h2 id="sh">스프라이트 시트</h2>
     <div class="tabs" id="tabs"></div>
+    <p id="sheetResult" class="fine" role="status" hidden></p>
     <div class="viewer">
       <div class="turn">
         <canvas id="turn" width="128" height="128" aria-label="애니메이션 미리보기"></canvas>
@@ -419,6 +425,41 @@ function engine() {
 }
 const R3 = { renderer: null, scene: null, cam: null, pivot: null, model: null, mixer: null, action: null, bones: {}, hips: null, hipQ: null, hipM: null, hipY: 0, feet: [], H: 1, ppu: 1 };
 const boneKey = (n) => String(n).replace(/^.*?mixamorig\d*[:_]?/i, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+// The bundled Quaternius rigs name deform joints differently from the library. Index
+// destination joints by the same semantic keys, while retaining their real GLTF names.
+const BUNDLED_HUMANS = new Set(['knight', 'wizard', 'alien', 'robot']);
+function bundledTarget(sample, raw) {
+  if (!BUNDLED_HUMANS.has(sample) && sample !== 'skeleton' && sample !== 'mech') return null;
+  const mech = sample === 'mech', skeleton = sample === 'skeleton';
+  const names = skeleton ? { hips: 'hips', spine2: 'torso', neck: 'neck', head: 'head' }
+    : { hips: 'body', spine: mech ? 'torso' : 'abdomen', spine2: mech ? 'chest' : 'torso', neck: 'neck', head: 'head', headtopend: 'headend' };
+  const detached = {};
+  for (const [side, a] of [['left', 'l'], ['right', 'r']]) {
+    if (skeleton) {
+      // This pack labels each arm as a duplicate of the leg, not as an upper/lower arm.
+      Object.assign(names, { [side + 'arm']: a + 'upperleg001', [side + 'forearm']: a + 'downleg001', [side + 'upleg']: a + 'upperleg', [side + 'leg']: a + 'downleg' });
+      continue;
+    }
+    names[side + 'upleg'] = 'upperleg' + a;
+    names[side + 'leg'] = (mech ? 'midleg' : 'lowerleg') + a;
+    if (mech) names[side + 'foot'] = 'lowerleg' + a;
+    else {
+      Object.assign(names, { [side + 'foot']: 'foot' + a, [side + 'toeend']: 'foot' + a + 'end', [side + 'shoulder']: 'shoulder' + a,
+        [side + 'arm']: 'upperarm' + a, [side + 'forearm']: 'lowerarm' + a, [side + 'hand']: (sample === 'wizard' ? 'fist' : sample === 'robot' ? 'palm1' : 'palm') + a });
+      const fingers = sample === 'knight' ? { middle1: 'middlehand', middle2: 'fingers', thumb1: 'thumb', thumb2: 'thumb2' }
+        : sample === 'wizard' ? { middle1: 'fist1', middle2: 'fist2', thumb1: 'thumb1', thumb2: 'thumb2' }
+        : sample === 'robot' ? { index1: 'index', index2: 'index2', middle1: 'palm2', middle2: 'middle1', middle3: 'middle2', ring1: 'palm3', ring2: 'ring1', ring3: 'ring2', thumb1: 'thumb', thumb2: 'thumb2' }
+        : { middle1: 'middlefinger1', middle2: 'middlefinger2', middle3: 'middlefinger3', pinky1: 'pinkyfinger1', pinky2: 'pinkyfinger2', pinky3: 'pinkyfinger3', thumb1: 'thumb1', thumb2: 'thumb2', thumb3: 'thumb3' };
+      for (const [k, v] of Object.entries(fingers)) names[side + 'hand' + k] = v + (sample === 'knight' && k.startsWith('thumb') ? a === 'l' ? 'r' : 'l' : a);
+    }
+    // Foot meshes follow separate baked IK targets in these GLBs. Relink their
+    // position to the animated shin; changing the foot rotation alone leaves them behind.
+    detached[mech ? 'plant' + side : side + 'foot'] = mech ? side + 'foot' : side + 'leg';
+    if (mech) names['plant' + side] = 'foot' + a;
+  }
+  const bones = Object.fromEntries(Object.entries(names).filter(([, n]) => raw[n]).map(([k, n]) => [k, raw[n]]));
+  return { bones, detached, limited: mech };
+}
 
 function niceName(raw, base, i, n) {
   let s = String(raw || '').split('|').filter(Boolean).pop() || '';
@@ -475,7 +516,7 @@ async function texturesReady(model) {
   for (const m of mats) if (!ok(m.map)) { m.map = null; m.alphaTest = 0; m.needsUpdate = true; }
 }
 const ORIG = new WeakMap(); // each mesh's own material, for the 3D download (kept out of userData, which the exporter writes into the file)
-async function setCharacter(pc, fitBundled = false) {
+async function setCharacter(pc, fitBundled = false, sample = null) {
   const { THREE } = await engine();
   if (!R3.renderer) {
     let r;
@@ -509,8 +550,20 @@ async function setCharacter(pc, fitBundled = false) {
   model.traverse((o) => { if (!o.isBone || bones[boneKey(o.name)] !== o) return; idx.set(o, order.length);
     order.push({ bone: o, key: boneKey(o.name), pi: idx.has(o.parent) ? idx.get(o.parent) : -1, parentW: o.parent.getWorldQuaternion(new THREE.Quaternion()), restW: o.getWorldQuaternion(new THREE.Quaternion()), restL: o.quaternion.clone(), restP: o.getWorldPosition(new THREE.Vector3()) }); });
   const orderBy = {}; for (const o of order) orderBy[o.key] = o;
+  const mapped = bundledTarget(sample, bones);
+  const libraryTarget = mapped ? mapped : { bones };
+  if (mapped) {
+    const aliases = new Map(Object.entries(mapped.bones).map(([k, o]) => [o, k]));
+    mapped.order = order.map((o) => ({ ...o, key: aliases.get(o.bone) }));
+    mapped.orderBy = Object.fromEntries(mapped.order.filter((o) => o.key).map((o) => [o.key, o]));
+    mapped.yaw = facingYaw(THREE, mapped.bones.leftupleg, mapped.bones.rightupleg);
+    mapped.hips = mapped.bones.hips;
+    mapped.hipM = mapped.hips.parent.matrixWorld.clone();
+    mapped.hipY = mapped.orderBy.hips.restP.y;
+    mapped.parentInv = Object.fromEntries(Object.keys(mapped.detached).filter((k) => mapped.bones[k]).map((k) => [k, mapped.bones[k].parent.matrixWorld.clone().invert()]));
+  }
   Object.assign(R3, {
-    pivot, model, bones, hips, order, orderBy, H: Hm, ppu, fitBundled, mixer: new THREE.AnimationMixer(model), action: null,
+    pivot, model, bones, hips, order, orderBy, libraryTarget, H: Hm, ppu, fitBundled, mixer: new THREE.AnimationMixer(model), action: null,
     hipQ: hips && hips.parent ? hips.parent.getWorldQuaternion(new THREE.Quaternion()) : null, hipM: hips && hips.parent ? hips.parent.matrixWorld.clone() : null,
     hipY: hips ? hips.getWorldPosition(new THREE.Vector3()).y : 0,
     feet: feet.length === 2 ? feet : ['leftfoot', 'rightfoot'].map((k) => bones[k]).filter(Boolean),
@@ -520,7 +573,14 @@ async function setCharacter(pc, fitBundled = false) {
 // rotations plus the hips' position. The hips are moved through world space, because another file's armature can be
 // rotated or scaled differently (Blender exports often are), then scaled to this body's hip height and stripped of the
 // walk-forward drift so the sprite stays on its spot.
-function retarget(THREE, clip, src) { // src = null for the character's own clips
+function retarget(THREE, clip, src, mapped = null) { // src = null for the character's own clips
+  if (mapped?.order) {
+    const A = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), mapped.yaw - src.yaw);
+    const { tracks, speed } = bakeMapped(THREE, clip, src, A, mapped);
+    const out = new THREE.AnimationClip(clip.name, clip.duration, tracks);
+    out.userData = { rootSpeed: speed };
+    return out;
+  }
   const own = !src || !R3.hipM, tracks = [], seen = new Set(), hit = new Set(); let drift = 0;
   const ratio = own ? 1 : (R3.hipY > 1e-6 && src.restY > 1e-6 && R3.hipY / src.restY < 1e3 ? R3.hipY / src.restY : 1);
   const A = new THREE.Quaternion(); if (!own) A.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -src.yaw); // turn the source to face +Z too
@@ -606,6 +666,81 @@ function bake(THREE, clip, src, A) {
   if (R3.hips) tracks.push(new THREE.VectorKeyframeTrack(R3.hips.name + '.position', times, new Float32Array(pos.flat())));
   return tracks;
 }
+// Retarget samples with different rest axes and parent hierarchies. Keep unmapped
+// joints at rest and transfer only mapped rotations plus pelvis/detached-foot motion.
+function bakeMapped(THREE, clip, src, A, target) {
+  const n = Math.max(2, Math.ceil(clip.duration * 30) + 1), O = target.order;
+  const times = Float32Array.from({ length: n }, (_, i) => i * clip.duration / (n - 1));
+  const Ai = A.clone().invert(), mix = new THREE.AnimationMixer(src.root);
+  mix.clipAction(clip).play();
+  const inv = Object.fromEntries(Object.entries(src.restW).map(([k, r]) => [k, r.clone().invert()]));
+  const hip0 = src.restP.hips.clone().applyQuaternion(A), hipValues = new Float32Array(n * 3);
+  const ratio = src.restY > 1e-6 && target.hipY > 1e-6 ? target.hipY / src.restY : 1;
+  const inverseHip = target.hipM.clone().invert(), hipIdx = O.indexOf(target.orderBy.hips);
+  const align = [], W = O.map(() => new THREE.Quaternion()), P = O.map(() => new THREE.Vector3());
+  const qs = O.map((o) => o.key && (src.bones[o.key] || target.detached[o.key]) ? new Float32Array(n * 4) : null);
+  const footPos = O.map((o) => o.key && target.detached[o.key] ? new Float32Array(n * 3) : null);
+  const dq = new THREE.Quaternion(), lq = new THREE.Quaternion(), last = new THREE.Quaternion(), v = new THREE.Vector3();
+  O.forEach((o, i) => {
+    let k = nextKey(o.key); let offset = null;
+    // Skip intermediate spine/shoulder joints absent on one of the two rigs.
+    for (let depth = 0; o.key && k && depth < 4; depth++, k = nextKey(k)) {
+      if (!src.restP[o.key] || !src.restP[k] || !target.orderBy[k]) continue;
+      const from = target.orderBy[k].restP.clone().sub(o.restP), to = src.restP[k].clone().sub(src.restP[o.key]).applyQuaternion(A);
+      if (from.lengthSq() > 1e-10 && to.lengthSq() > 1e-10) offset = new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize());
+      if (offset) break;
+    }
+    align[i] = offset ? offset.multiply(o.restW) : (o.pi >= 0 ? align[o.pi].clone().multiply(O[o.pi].restW.clone().invert()) : new THREE.Quaternion()).multiply(o.restW);
+  });
+  const detached = footPos.map((pv, j) => {
+    if (!pv) return null;
+    const o = O[j], driver = target.orderBy[target.detached[o.key]];
+    return driver ? { j, driver: O.indexOf(driver), parentInv: target.parentInv[o.key] } : null;
+  }).filter(Boolean);
+  const hipDelta = [];
+  for (let i = 0; i < n; i++) {
+    mix.setTime(Math.min(times[i], Math.max(0, clip.duration - 1e-6))); src.root.updateMatrixWorld(true);
+    hipDelta.push(src.hips.getWorldPosition(new THREE.Vector3()).applyQuaternion(A).sub(hip0).multiplyScalar(ratio));
+  }
+  const travel = hipDelta[n - 1].clone().sub(hipDelta[0]), rm = /-rm$/.test(clip.name);
+  const hip = new THREE.Vector3();
+  try {
+    for (let i = 0; i < n; i++) {
+      mix.setTime(Math.min(times[i], Math.max(0, clip.duration - 1e-6))); src.root.updateMatrixWorld(true);
+      hip.copy(hipDelta[i]).add(target.orderBy.hips.restP);
+      hip.x -= hipDelta[0].x + travel.x * i / (n - 1); hip.z -= hipDelta[0].z + travel.z * i / (n - 1);
+      if (rm) { hip.x = target.orderBy.hips.restP.x; hip.z = target.orderBy.hips.restP.z; }
+      v.copy(hip).applyMatrix4(inverseHip).toArray(hipValues, i * 3);
+      O.forEach((o, j) => {
+        const pw = o.pi >= 0 ? W[o.pi] : o.parentW, sb = o.key && src.bones[o.key];
+        if (sb) W[j].copy(A).multiply(sb.getWorldQuaternion(dq)).multiply(inv[o.key]).multiply(Ai).multiply(align[j]);
+        else W[j].copy(pw).multiply(o.restL);
+        if (j === hipIdx) P[j].copy(hip);
+        else if (o.pi < 0) P[j].copy(o.restP);
+        else P[j].copy(o.restP).sub(O[o.pi].restP).applyQuaternion(dq.copy(O[o.pi].restW).invert()).applyQuaternion(pw).add(P[o.pi]);
+      });
+      for (const { j, driver, parentInv } of detached) {
+        const o = O[j], base = O[driver];
+        // With a missing toe/foot track, keep the rest foot angle relative to its driver.
+        dq.copy(W[driver]).multiply(base.restW.clone().invert());
+        if (!src.bones[o.key]) W[j].copy(dq).multiply(o.restW);
+        v.copy(o.restP).sub(base.restP).applyQuaternion(dq).add(P[driver]).applyMatrix4(parentInv).toArray(footPos[j], i * 3);
+      }
+      O.forEach((o, j) => {
+        if (!qs[j]) return;
+        lq.copy(o.pi >= 0 ? W[o.pi] : o.parentW).invert().multiply(W[j]);
+        if (i && lq.dot(last.fromArray(qs[j], (i - 1) * 4)) < 0) lq.set(-lq.x, -lq.y, -lq.z, -lq.w);
+        lq.toArray(qs[j], i * 4);
+      });
+    }
+  } finally { mix.stopAllAction(); mix.uncacheRoot(src.root); }
+  const tracks = [new THREE.VectorKeyframeTrack(target.hips.name + '.position', times, hipValues)];
+  O.forEach((o, j) => {
+    if (qs[j]) tracks.push(new THREE.QuaternionKeyframeTrack(o.bone.name + '.quaternion', times, qs[j]));
+    if (footPos[j]) tracks.push(new THREE.VectorKeyframeTrack(o.bone.name + '.position', times, footPos[j]));
+  });
+  return { tracks, speed: Math.hypot(travel.x, travel.z) / (clip.duration || 1) };
+}
 // ---------- bibliothèque de mouvements : clips Quaternius (CC0) via Mesh2Motion, sur leur propre squelette ----------
 const M2M = { pelvis: 'hips', spine01: 'spine', spine02: 'spine1', spine03: 'spine2', neck01: 'neck', head: 'head', headleaf: 'headtopend' };
 for (const [s, m] of [['l', 'left'], ['r', 'right']]) {
@@ -650,7 +785,10 @@ function library(THREE) { // unpack the rigs and the move index once; each move'
     const root = new THREE.Group(); lib.nodes.forEach((n, i) => (n.parent < 0 ? root : objs[n.parent]).add(objs[i]));
     const map = RIGMAP[lib.id], keyOf = (nm) => map[boneKey(nm)] || null, { bones, restW, restL, restP } = restOf(THREE, root, (o) => keyOf(o.name), keyOf), hips = bones.hips;
     srcs[lib.id] = { root, bones, restW, restL, restP, hips, keyOf, world: true, yaw: facingYaw(THREE, bones.leftupleg, bones.rightupleg), restY: hips.getWorldPosition(new THREE.Vector3()).y };
-    for (const c of lib.clips) { byId.set(c.id, { c, lib }); ids.push(c.id); }
+    for (const c of lib.clips) {
+      const keys = new Set(c.tracks.map(([ni]) => keyOf(lib.nodes[ni].name)).filter(Boolean));
+      byId.set(c.id, { c, lib, keys }); ids.push(c.id);
+    }
   }
   const taken = new Set(ids.filter((id) => !id.startsWith('kk:')).map(m2mLabel));
   for (const id of ids) {
@@ -667,14 +805,30 @@ function library(THREE) { // unpack the rigs and the move index once; each move'
     });
     return new THREE.AnimationClip(id, c.dur, tracks);
   };
-  LIB = { ids, clip, label, srcOf: (id) => srcs[id.startsWith('kk:') ? 'kk' : 'm2m'] };
+  LIB = { ids, clip, label, keysOf: (id) => byId.get(id)?.keys, srcOf: (id) => srcs[byId.get(id)?.lib.id] };
   for (const g of GROUPS) g[1] = ids.filter((id) => groupOf(id) === g[0]);
   return LIB;
+}
+const CLIP_STATUS = new Map();
+function compatible(id) {
+  if (CLIP_STATUS.has(id)) return CLIP_STATUS.get(id);
+  const keys = LIB.keysOf(id), t = R3.libraryTarget;
+  const core = ['hips', 'leftupleg', 'rightupleg', 'leftleg', 'rightleg'];
+  const upper = ['leftarm', 'rightarm', 'leftforearm', 'rightforearm'];
+  const has = (k) => keys?.has(k) && !!t?.bones[k];
+  let reason = '';
+  if (!core.every(has) || (!t.limited && !upper.every(has))) reason = '현재 캐릭터의 뼈대와 맞지 않음';
+  else if (t.limited && !/^(?:idle(?:-a|-subtle)?|walk(?:-relaxed|-cautious|-large)?|jog|sprint|run-(?:anime|female)|kk:(?:Idle_[AB]|Walking_[ABC]|Running_[AB]))$/.test(id)) reason = '팔이 없는 이 뼈대는 일부 대기·이동 동작만 지원';
+  else if (!t.order && [...keys].filter((k) => t.bones[k]).length < keys.size * 0.5) reason = '현재 캐릭터의 뼈대와 맞지 않음';
+  CLIP_STATUS.set(id, reason);
+  return reason;
 }
 const RC = new Map(); // id → the move retargeted onto your character (kept for previews, learning and export)
 function moveClip(THREE, id) {
   if (RC.has(id)) return RC.get(id);
-  const rc = retarget(THREE, library(THREE).clip(id), LIB.srcOf(id)); rc.name = sourceMoveLabel(id); rc.userData.lib = id;
+  const lib = library(THREE), reason = compatible(id);
+  if (reason) throw new Error(`${moveLabel(id)}: ${reason}`);
+  const rc = retarget(THREE, lib.clip(id), lib.srcOf(id), R3.libraryTarget); rc.name = sourceMoveLabel(id); rc.userData.lib = id;
   RC.set(id, rc); return rc;
 }
 const _hp = { v: null };
@@ -722,12 +876,12 @@ function analyze(THREE, clip) {
 }
 // A wide animal, wings or a low stance can overflow a camera sized from height alone.
 // Fit one stable camera to the full set of bundled poses, not a new zoom on every frame.
-function fitBundledCamera(THREE, clips) {
+function fitBundledCamera(THREE, clips, timings = null) {
   const box = new THREE.Box3(), sin = Math.sin(TILT), cos = Math.cos(TILT);
   let lo = Infinity, hi = -Infinity, radius = 0;
   R3.pivot.rotation.y = 0; R3.pivot.position.y = 0; R3.pivot.updateMatrixWorld(true);
   for (const clip of clips) {
-    const info = analyze(THREE, clip);
+    const info = timings || analyze(THREE, clip);
     for (const t of info.times) {
       poseAt(THREE, clip, t);
       box.setFromObject(R3.model, true);
@@ -738,10 +892,10 @@ function fitBundledCamera(THREE, clips) {
     }
   }
   if (!(hi > lo) || !(radius > 0)) return;
-  const inset = 4, half = FR / 2;
+  const inset = 4, half = FR / 2, oldPPU = R3.ppu;
   const ppu = R3.ppu = Math.min(R3.ppu, (half - inset) / radius, (FR - inset * 2) / (hi - lo));
-  const origin = Math.min(FR - inset + lo * ppu, Math.max(FOOT, inset + hi * ppu));
   const cam = R3.cam;
+  const origin = Math.min(FR - inset + lo * ppu, Math.max(timings ? cam.top * oldPPU : FOOT, inset + hi * ppu));
   cam.left = -half / ppu; cam.right = half / ppu;
   cam.top = origin / ppu; cam.bottom = (origin - FR) / ppu;
   const range = Math.max(radius, Math.abs(lo), Math.abs(hi)) * 2;
@@ -846,7 +1000,7 @@ function pickRoles() { // your own clips first; library moves only stand in when
 function clearYou() {
   for (const c of YOU.clips) { delete SPR.anims['you/' + c.id]; delete sheets['you/' + c.id]; }
   Object.assign(YOU, { ready: false, name: '', clips: [], palette: [], act: null, pick: new Set() }); libBox.hidden = true; packBox.hidden = true;
-  PREV.clear(); RC.clear(); pvQueue = []; NEAR = new Map();
+  PREV.clear(); PREVIEW_ERRORS.clear(); RC.clear(); CLIP_STATUS.clear(); showSheetResult(''); pvQueue = []; NEAR = new Map();
   document.getElementById('youInfo').hidden = true;
   cur = null; Object.assign(P, { x: 0, z: 0.4, dir: 1, anim: 'act', t: 0 });
   renderTabs(); stageLive(false);
@@ -975,7 +1129,7 @@ async function giveLegs(THREE) {
   const hasWalk = own.some((c) => /walk|stroll/i.test(c.name) || (c.info.speed > 0 && c.info.speed < 2.6));
   const hasRun = own.some((c) => /run|jog|sprint/i.test(c.name) || c.info.speed >= 2.6);
   library(THREE);
-  const ids = [!hasWalk && LEG_WALK, !hasRun && LEG_RUN].filter(Boolean);
+  const ids = [!hasWalk && LEG_WALK, !hasRun && LEG_RUN].filter((id) => id && !compatible(id));
   if (!ids.length) return [];
   say(`${YOU.name}의 이동에 필요한 ${ids.length > 1 ? '걷기와 달리기' : hasWalk ? '달리기' : '걷기'} 동작 추가 중…`); await tick();
   const keep = cur;
@@ -1005,7 +1159,7 @@ async function handleFiles(list, mode, sample = null) { // mode : 'char' (nouvea
     if (mode === 'char' || !R3.model) {
       ch = parsed.find((p) => p.skinned);
       if (!ch) throw new Error(parsed.length ? `${parsed[0].name}에 뼈대를 가진 캐릭터가 없습니다. Mixamo에서 With Skin 옵션으로 받은 캐릭터를 선택하세요.` : errors.join(' '));
-      clearYou(); await setCharacter(ch, !!sample && sample.value !== 'knight'); YOU.name = ch.name.replace(/_+/g, ' ').trim(); YOU.sample = !!sample;
+      clearYou(); await setCharacter(ch, !!sample && sample.value !== 'knight', sample?.value); YOU.name = ch.name.replace(/_+/g, ' ').trim(); YOU.sample = !!sample;
       say('텍스처 불러오는 중…'); await texturesReady(R3.model);
     }
     const fresh = [];
@@ -1044,17 +1198,27 @@ async function handleFiles(list, mode, sample = null) { // mode : 'char' (nouvea
     busy = false; lock(false); prog(null); fChar.value = ''; fAnim.value = ''; renderLib();
   }
 }
-async function renderNew(THREE, fresh, activate = true) {
+async function renderNew(THREE, fresh, activate = true, batch = null) {
   const added = [], of = fresh.length > 1 ? (i) => ` (${i + 1}/${fresh.length})` : () => '';
   for (let i = 0; i < fresh.length; i++) {
     const clip = fresh[i], info = analyze(THREE, clip);
-    const raw = await renderClip(THREE, clip, info, (v) => { prog((i + v) / fresh.length); say(`${displayMove(clip)}${of(i)} 렌더링 중: ${Math.ceil(v * info.frames)}/${info.frames}프레임 · 8방향`); });
+    const mapped = clip.userData?.lib && R3.libraryTarget?.order;
+    const camera = mapped ? R3.cam.clone() : null, ppu = R3.ppu;
+    let raw;
+    try {
+      if (mapped) fitBundledCamera(THREE, [clip], info);
+      raw = await renderClip(THREE, clip, info, (v) => {
+        prog(batch ? (batch.i + v) / batch.n : (i + v) / fresh.length);
+        say(`${displayMove(clip)}${batch?.n > 1 ? ` (${batch.i + 1}/${batch.n})` : of(i)} 렌더링 중: ${Math.ceil(v * info.frames)}/${info.frames}프레임 · 8방향`);
+      });
+    } finally { if (camera) { R3.cam.copy(camera); R3.ppu = ppu; } }
     const c = { id: 'c' + (clipSeq++), name: clip.name, info, raw, clip, lib: clip.userData && clip.userData.lib };
     added.push(c);
     if (!YOU.palette.length && i < fresh.length - 1) continue; // the first batch sets the colours, so cut it all together
     say('16색 팔레트 적용 중…'); await makeSheets(added.filter((a) => a.raw));
   }
   YOU.clips.push(...added); for (const c of added) YOU.pick.add(c.id);
+  if (batch) return;
   pickRoles(); YOU.ready = true;
   renderTabs(); stageLive(true); show(activate ? 'you/' + added[0].id : cur, activate);
   summary(); renderLib();
@@ -1062,7 +1226,7 @@ async function renderNew(THREE, fresh, activate = true) {
 const libBox = document.getElementById('lib'), libTabs = document.getElementById('libTabs'), gallery = document.getElementById('gallery'), learnGroup = document.getElementById('learnGroup'), prevMsg = document.getElementById('prevMsg');
 let libGroup = 'Melee';
 const PV_N = 8, PV_DIR = 1; // previews: 8 frames, seen from the front-right (SE)
-const PREV = new Map(); let pvQueue = [], pvRunning = false, pvBuf = null;
+const PREV = new Map(), PREVIEW_ERRORS = new Set(); let pvQueue = [], pvRunning = false, pvBuf = null;
 const learned = (id) => YOU.clips.find((c) => c.lib === id);
 function renderLib() {
   libBox.hidden = !YOU.ready; if (!YOU.ready) return;
@@ -1072,20 +1236,33 @@ function renderLib() {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = `${groupLabel(g)} ${ids.length}`; b.setAttribute('aria-pressed', g === libGroup);
     b.onclick = () => { libGroup = g; renderLib(); }; libTabs.appendChild(b);
   }
-  const ids = GROUPS.find((g) => g[0] === libGroup)[1], left = ids.filter((id) => !learned(id)).length;
-  learnGroup.disabled = busy || !left; learnGroup.textContent = left ? `${groupLabel(libGroup)} 동작 ${left}개 모두 추가` : `${groupLabel(libGroup)} 동작을 모두 추가했습니다`;
+  const ids = GROUPS.find((g) => g[0] === libGroup)[1], missing = ids.filter((id) => !learned(id));
+  const count = missing.filter((id) => !compatible(id)).length;
+  const limit = Math.max(0, MAX_CLIPS - YOU.clips.length);
+  learnGroup.disabled = busy || !count || !limit;
+  learnGroup.textContent = !limit ? `동작 보관 한도 (${MAX_CLIPS}개)에 도달` : count ? `호환 동작 ${Math.min(count, limit)}개 추가${missing.length > count ? ` · 비호환 ${missing.length - count}개 제외` : ''}` : missing.length ? '이 분류에 추가할 호환 동작이 없습니다' : `${groupLabel(libGroup)} 동작을 모두 추가했습니다`;
   gallery.innerHTML = '';
   for (const id of ids) {
-    const card = document.createElement('button'), cv2 = document.createElement('canvas'), name = document.createElement('span'), have = learned(id);
-    card.type = 'button'; card.className = 'card'; card.dataset.id = id; card.setAttribute('aria-pressed', !!have); card.disabled = busy && !have;
-    card.title = have ? `${moveLabel(id)}: 추가됨. 시트를 보려면 누르세요.` : `${moveLabel(id)} 추가`;
-    cv2.width = FR; cv2.height = FR; name.textContent = moveLabel(id);
-    card.append(cv2, name);
-    if (id.startsWith('kk:')) { const tag = document.createElement('small'); tag.textContent = 'KayKit'; card.appendChild(tag); } card.onclick = () => (have ? show('you/' + have.id) : addMove(id));
+    const card = document.createElement('button'), cv2 = document.createElement('canvas'), name = document.createElement('span'), have = learned(id), reason = compatible(id);
+    const status = document.createElement('small'); status.className = 'compat';
+    card.type = 'button'; card.className = 'card'; card.dataset.id = id; card.setAttribute('aria-pressed', !!have);
+    card.disabled = !have && (busy || !!reason || !limit); card.toggleAttribute('data-unsupported', !!reason);
+    card.title = have ? `${moveLabel(id)}: 추가됨. 시트를 보려면 누르세요.` : `${moveLabel(id)}: ${reason || (!limit ? '동작 보관 한도에 도달' : '적용 가능')}`;
+    cv2.width = FR; cv2.height = FR; cv2.setAttribute('aria-hidden', 'true'); name.textContent = moveLabel(id);
+    status.textContent = have ? '추가됨 · 시트 보기' : reason ? `호환 안 됨: ${reason}` : !limit ? '동작 보관 한도에 도달' : '적용 가능';
+    card.append(cv2, name, status); setPreviewError(card, id);
+    if (id.startsWith('kk:')) { const tag = document.createElement('small'); tag.textContent = 'KayKit'; card.appendChild(tag); }
+    card.onclick = () => have ? jumpToSheet(have) : addMove(id);
     gallery.appendChild(card);
   }
-  pvQueue = ids.filter((id) => !PREV.has(id)); runPreviews();
+  pvQueue = ids.filter((id) => !compatible(id) && !PREV.has(id)); runPreviews();
   renderPack();
+}
+function setPreviewError(card, id) {
+  if (!PREVIEW_ERRORS.has(id) || card.hasAttribute('data-preview-error')) return;
+  card.setAttribute('data-preview-error', '');
+  const warning = document.createElement('small'); warning.className = 'compat';
+  warning.textContent = '미리보기를 만들지 못했습니다'; card.appendChild(warning);
 }
 async function runPreviews() { // draws each card's sprite in the background, pausing while a move is being learned
   if (pvRunning) return; pvRunning = true;
@@ -1095,7 +1272,11 @@ async function runPreviews() { // draws each card's sprite in the background, pa
       if (busy) { await new Promise((r) => setTimeout(r, 150)); continue; }
       const id = pvQueue.shift(); if (PREV.has(id)) continue;
       prevMsg.textContent = `${groupLabel(libGroup)} 미리보기 생성 중: ${pvQueue.length}개 남음`;
-      try { PREV.set(id, await makePreview(THREE, id)); } catch (e) { PREV.set(id, null); }
+      try { PREV.set(id, await makePreview(THREE, id)); } catch (e) {
+        console.warn('Motion preview failed:', id, e);
+        PREV.set(id, null); PREVIEW_ERRORS.add(id);
+        for (const card of gallery.children) if (card.dataset.id === id) setPreviewError(card, id);
+      }
       await tick();
     }
   } finally { pvRunning = false; if (!pvQueue.length) prevMsg.textContent = ''; }
@@ -1121,27 +1302,46 @@ function galleryTick(now) { // animate the cards on screen
     if (strip) c2.drawImage(strip, f * FR, 0, FR, FR, 0, 0, FR, FR);
   }
 }
-async function addMove(id) {
-  if (busy || !YOU.ready) return;
-  busy = true; lock(true); renderLib(); prog(0);
-  try {
-    const { THREE } = await engine(); say(`${moveLabel(id)} 준비 중…`); await tick();
-    await renderNew(THREE, [moveClip(THREE, id)]);
-    say(`${YOU.name}에 ${moveLabel(id)} 동작을 추가했습니다. 위에서 재생 중입니다.`);
-  } catch (e) { say(readable(e), true); }
-  finally { busy = false; lock(false); prog(null); renderLib(); }
+const sheetResult = document.getElementById('sheetResult');
+function showSheetResult(result) { sheetResult.hidden = !result; sheetResult.textContent = result; }
+function jumpToSheet(c) {
+  show('you/' + c.id);
+  const b = tabs.querySelector(`[data-k="you/${c.id}"]`);
+  b?.focus({ preventScroll: true }); b?.scrollIntoView({ block: 'center', inline: 'nearest' });
 }
-learnGroup.onclick = async () => {
+async function addLibrary(ids) {
   if (busy || !YOU.ready) return;
-  const todo = GROUPS.find((g) => g[0] === libGroup)[1].filter((id) => !learned(id)); if (!todo.length) return;
-  busy = true; lock(true); renderLib(); prog(0);
+  const todo = ids.filter((id) => !learned(id)); if (!todo.length) return;
+  const added = [], skipped = [], over = [];
+  const limit = Math.max(0, MAX_CLIPS - YOU.clips.length);
+  const n = Math.min(limit, todo.filter((id) => !compatible(id)).length); let rendered = 0;
+  busy = true; lock(true); renderLib(); prog(0); showSheetResult('');
   try {
     const { THREE } = await engine(); say(`동작 ${todo.length}개 준비 중…`); await tick();
-    await renderNew(THREE, todo.map((id) => moveClip(THREE, id)));
-    say(`${YOU.name}에 ${groupLabel(libGroup)} 동작 ${todo.length}개를 추가했습니다. 아래 묶음 다운로드 목록에도 선택했습니다.`);
+    for (const id of todo) {
+      const reason = compatible(id);
+      if (reason) { skipped.push({ id, reason }); continue; }
+      if (added.length >= limit) { over.push(id); continue; }
+      try {
+        // Commit each successful sheet before the next one: one bad clip never
+        // discards completed work, or prevents later compatible clips from running.
+        await renderNew(THREE, [moveClip(THREE, id)], false, { i: Math.min(rendered, n - 1), n });
+        added.push(learned(id));
+      } catch (e) { console.warn('Motion sheet failed:', id, e); skipped.push({ id, reason: '시트를 만들지 못함' }); }
+      finally { rendered++; }
+    }
+    const namesByReason = new Map();
+    for (const { id, reason } of skipped) { if (!namesByReason.has(reason)) namesByReason.set(reason, []); namesByReason.get(reason).push(id); }
+    const result = [`동작 ${added.length}개 추가${added.length === 1 ? `: ${displayMove(added[0])}` : ''}.`,
+      ...[...namesByReason].map(([reason, items]) => `${items.length}개 건너뜀 (${reason}): ${items.map(moveLabel).join(', ')}.`),
+      ...(over.length ? [`${over.length}개 보류 (보관 한도 ${MAX_CLIPS}개): ${over.map(moveLabel).join(', ')}.`] : [])].join(' ');
+    say(result, !added.length); showSheetResult(result);
   } catch (e) { say(readable(e), true); }
   finally { busy = false; lock(false); prog(null); renderLib(); }
-};
+  if (added.length) { pickRoles(); renderTabs(); summary(); jumpToSheet(added[0]); }
+}
+const addMove = (id) => addLibrary([id]);
+learnGroup.onclick = () => addLibrary(GROUPS.find(([g]) => g === libGroup)[1]);
 function summary() {
   const el = document.getElementById('youInfo'), byId = (id) => displayMove(YOU.clips.find((c) => c.id === id)) || '없음';
   const frames = YOU.clips.reduce((s, c) => s + c.info.frames * 8, 0);
